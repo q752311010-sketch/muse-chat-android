@@ -32,8 +32,18 @@ final class SkillStore {
                 if (txt.trim().length() > 0) arr = new JSONArray(txt);
             }
         } catch (Exception e) { arr = new JSONArray(); }
-        if (findById(arr, BUILTIN_EMOJI_ID) == null) {
+        JSONObject builtin = findById(arr, BUILTIN_EMOJI_ID);
+        if (builtin == null) {
             arr.put(builtinEmoji());
+            save(ctx, arr);
+        } else {
+            // Refresh builtin definition (steps/desc) on upgrade,
+            // keep the user's counters/status/aliases.
+            JSONObject fresh = builtinEmoji();
+            try {
+                builtin.put("steps", fresh.optJSONArray("steps"));
+                builtin.put("desc", fresh.optString("desc"));
+            } catch (Exception e) { }
             save(ctx, arr);
         }
         return arr;
@@ -60,9 +70,13 @@ final class SkillStore {
             s.put("triggers", tr);
             s.put("slots", "recipient（收件人）");
             JSONArray steps = new JSONArray();
-            steps.put("wechat_emoji_panel");
+            steps.put("打开微信（副屏）");
+            steps.put("点文字:{收件人}");
+            steps.put("点图标:表情");
+            steps.put("随机点表情面板一格");
+            steps.put("点文字:发送");
             s.put("steps", steps);
-            s.put("desc", "打开微信进聊天，点表情图标，在表情面板随机点一个表情发送");
+            s.put("desc", "副屏语义锚点：打开微信进聊天，点表情图标，面板随机点一个，点发送；副屏离线降级主屏坐标");
             s.put("status", "active");
             s.put("builtin", true);
             s.put("success", 0); s.put("fail", 0); s.put("recent", "");

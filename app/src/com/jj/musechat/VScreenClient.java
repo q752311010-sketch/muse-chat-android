@@ -3,6 +3,7 @@ package com.jj.musechat;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.UUID;
@@ -27,6 +28,11 @@ final class VScreenClient {
         boolean ok;
         String code = "", next = "", text = "";
         int port = 0;
+        // Structured act/look/spots payload (API.md 2.3): per-step
+        // outcomes, numbered screen elements, notes.
+        String stepsText = "", notesText = "";
+        JSONArray elements = null;
+        int screenW = 0, screenH = 0;
         String summary() {
             String s = (ok ? "副屏完成" : "副屏未完成");
             if (code.length() > 0) s += " [" + code + "]";
@@ -137,6 +143,37 @@ final class VScreenClient {
                 r.code = j.optString("code", r.ok ? "OK" : "");
                 r.next = j.optString("next", "");
                 r.text = j.optString("text", "");
+                JSONArray steps = j.optJSONArray("steps");
+                if (steps != null) {
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < steps.length(); i++) {
+                        JSONObject st = steps.optJSONObject(i);
+                        if (st == null) continue;
+                        if (sb.length() > 0) sb.append("; ");
+                        sb.append(st.optString("step")).append("=")
+                          .append(st.optString("status"));
+                        String sc = st.optString("code");
+                        if (sc.length() > 0) sb.append("[").append(sc).append("]");
+                    }
+                    r.stepsText = sb.toString();
+                }
+                JSONObject screen = j.optJSONObject("screen");
+                if (screen != null) {
+                    r.screenW = screen.optInt("width", 0);
+                    r.screenH = screen.optInt("height", 0);
+                    r.elements = screen.optJSONArray("elements");
+                }
+                JSONArray notes = j.optJSONArray("notes");
+                if (notes != null) {
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < notes.length(); i++) {
+                        JSONObject n = notes.optJSONObject(i);
+                        if (n == null) continue;
+                        if (sb.length() > 0) sb.append("; ");
+                        sb.append(n.optString("code"));
+                    }
+                    r.notesText = sb.toString();
+                }
                 return r;
             } catch (Exception e) {
                 last = e; // same request_id: server dedupes, safe to retry once
@@ -146,4 +183,25 @@ final class VScreenClient {
         r.text = "副屏连接中断，结果未知（request_id 已保留防重复执行）：" + last;
         return r;
     }
+
+    // Multi-step semantic execution: act "tap 发送; type hi until text:hi"
+    // Steps locate targets by on-screen text (OCR/accessibility), by
+    // numbered element (tap #3, incl. textless icons), or coordinates.
+    // A missed step stops the segment with code/next (API.md 3.1).
+    static Result act(Context ctx, String... steps) {
+        StringBuilder sb = new StringBuilder();
+        for (String st : steps) {
+            if (st == null || st.trim().length() == 0) continue;
+            if (sb.length() > 0) sb.append("; ");
+            sb.append(st.trim());
+        }
+        String inner = sb.toString().replace("\\", "\\\\").replace("\"", "\\\"");
+        return run(ctx, "act \"" + inner + "\"");
+    }
+
+    // Look at the current virtual screen: numbered elements + size.
+    static Result look(Context ctx) { return run(ctx, "look"); }
+
+    // Find tappable colour blocks (textless icons / canvas areas).
+    static Result spots(Context ctx) { return run(ctx, "spots"); }
 }

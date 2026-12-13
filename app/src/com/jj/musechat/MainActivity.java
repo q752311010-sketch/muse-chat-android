@@ -528,6 +528,17 @@ public class MainActivity extends Activity {
         }
         m = java.util.regex.Pattern.compile("^输入(.+)$").matcher(g);
         if (m.matches()) { steps.add(st("input", m.group(1).trim(), "输入")); return true; }
+        m = java.util.regex.Pattern.compile("^(?:点文字|点击文字)[:：](.+)$").matcher(g);
+        if (m.matches()) { steps.add(st("clicktext", m.group(1).trim(), "点文字「" + m.group(1).trim() + "」")); return true; }
+        m = java.util.regex.Pattern.compile("^(?:点图标|点击图标)[:：](.+)$").matcher(g);
+        if (m.matches()) {
+            String ic = m.group(1).trim();
+            if (ic.contains("表情")) steps.add(st("tapratio", "0.830,0.966", "点表情图标"));
+            else steps.add(st("clickdesc", ic, "点图标「" + ic + "」"));
+            return true;
+        }
+        m = java.util.regex.Pattern.compile("^点([^赞红心收藏关注评论分享].{0,11})$").matcher(g);
+        if (m.matches() && !g.startsWith("点赞")) { steps.add(st("clicktext", m.group(1).trim(), "点「" + m.group(1).trim() + "」")); return true; }
         m = java.util.regex.Pattern.compile("^点击\\s*(\\d+)\\s*[,，]\\s*(\\d+)$").matcher(g);
         if (m.matches()) { steps.add(st("tap", m.group(1) + "," + m.group(2), "点击坐标")); return true; }
         m = java.util.regex.Pattern.compile("^点击(.+)$").matcher(g);
@@ -630,7 +641,8 @@ public class MainActivity extends Activity {
                     if (err != null) { fail = err; break; }
                 }
                 else if ("wechatemoji".equals(type)) {
-                    String err = wechatEmojiShell(arg);
+                    String[] wc = arg.split("\t", 2);
+                    String err = wechatEmojiFlow(wc[0], wc.length > 1 ? wc[1] : wc[0]);
                     postWxLog();
                     if (err != null) { fail = err; break; }
                 }
@@ -991,6 +1003,147 @@ public class MainActivity extends Activity {
         wxlog("after emoji send greenBtn=" + (btnAfter == null ? "gone(input cleared)" : "still-present"));
         wxlog("after emoji act=" + shellOut("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -2"));
         return btnAfter == null ? null : "随机表情发送未确认（发送按钮还在，坐标待校准）";
+    }
+
+    // ---- semantic anchors (副屏 act, JJ 2026-12-13) ----
+    // Skill steps may write 点文字:发送 / 点图标:表情 / 点编号:3.
+    // Execution prefers Agent-VScreen act (OCR text / numbered icon
+    // elements); local coordinate/dump tap is only the fallback.
+    String[] semanticStep(String step) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^(?:点文字|点击文字)[:：](.+)$").matcher(step.trim());
+        if (m.matches()) return new String[]{"text", m.group(1).trim()};
+        m = java.util.regex.Pattern.compile("^(?:点图标|点击图标)[:：](.+)$").matcher(step.trim());
+        if (m.matches()) return new String[]{"icon", m.group(1).trim()};
+        m = java.util.regex.Pattern.compile("^(?:点编号|点击编号)[:：]#?(\\d+)$").matcher(step.trim());
+        if (m.matches()) return new String[]{"num", m.group(1)};
+        return null;
+    }
+    // Returns null on success, failure text otherwise.
+    String runSemanticStep(String step) {
+        String[] sem = semanticStep(step);
+        if (sem == null) return "步骤认不出：" + step;
+        String actStep = "num".equals(sem[0]) ? "tap #" + sem[1] : "tap " + sem[1];
+        VScreenClient.Result r = VScreenClient.act(this, actStep);
+        appendOpLog("语义锚点 " + step + " -> act " + actStep + " : " + r.code
+                + (r.stepsText.length() > 0 ? " " + r.stepsText : ""));
+        if (r.ok) return null;
+        // Fallback: local main-screen tap (dump text / known icon coord).
+        if ("text".equals(sem[0]) || "icon".equals(sem[0])) {
+            java.util.List<String[]> plan = parseLocalPlan(step);
+            if (plan != null) {
+                String f = runLocalPlanSync(plan);
+                if (f == null) return null;
+            }
+        }
+        return step + "（副屏 " + r.code + "，本地降级也没点中）";
+    }
+    // Find a numbered element whose text/desc/label contains key.
+    JSONObject findElement(JSONArray els, String key) {
+        if (els == null) return null;
+        for (int i = 0; i < els.length(); i++) {
+            JSONObject e = els.optJSONObject(i);
+            if (e == null) continue;
+            String all = e.optString("text") + " " + e.optString("desc")
+                    + " " + e.optString("label") + " " + e.optString("name");
+            if (all.contains(key)) return e;
+        }
+        return null;
+    }
+    // Random emoji, virtual-screen semantic flow first (launch 微信 ->
+    // tap recipient text -> tap 表情 icon -> random panel cell ->
+    // tap 发送 text). Any pre-send failure falls back to the main-
+    // screen coordinate flow with a bubble note; a send tap whose
+    // outcome is unknown never falls back (no double send).
+    // Confirm dialog already shown by caller; call/payment rules same.
+    String wechatEmojiFlow(String search, String display) throws Exception {
+        wxLog = new StringBuilder();
+        wxlog("start emoji vscreen search=" + search + " display=" + display);
+        String fb = null;
+        if (!VScreenClient.configured(this)) fb = "副屏未配置令牌";
+        VScreenClient.Result r = null;
+        if (fb == null) {
+            r = VScreenClient.run(this, "launch 微信");
+            wxlog("launch 微信 " + r.code + " " + r.stepsText);
+            if (!r.ok) fb = "副屏打开微信失败 " + r.code;
+        }
+        if (fb == null) {
+            r = VScreenClient.act(this, "tap " + display);
+            wxlog("tap recipient " + r.code + " " + r.stepsText);
+            if (!r.ok) {
+                // Not in chat list: search by 微信号/手机号/name.
+                VScreenClient.Result r2 = VScreenClient.act(this, "tap 搜索");
+                if (r2.ok) r2 = VScreenClient.act(this, "type " + search);
+                if (r2.ok) {
+                    VScreenClient.Result lk = VScreenClient.look(this);
+                    JSONObject e = findElement(lk.elements, display);
+                    if (e == null) e = findElement(lk.elements, search);
+                    if (e != null && e.optInt("n", 0) > 0)
+                        r2 = VScreenClient.act(this, "tap #" + e.optInt("n"));
+                    else r2 = null;
+                }
+                if (r2 == null || !r2.ok) fb = "副屏没找到联系人「" + display + "」";
+                else wxlog("tap recipient via search ok");
+            }
+        }
+        int sw = 0, sh = 0;
+        if (fb == null) {
+            r = VScreenClient.act(this, "tap 表情");
+            wxlog("tap 表情图标 " + r.code + " " + r.stepsText);
+            if (!r.ok) {
+                VScreenClient.Result lk = VScreenClient.look(this);
+                sw = lk.screenW; sh = lk.screenH;
+                JSONObject e = findElement(lk.elements, "表情");
+                if (e != null && e.optInt("n", 0) > 0)
+                    r = VScreenClient.act(this, "tap #" + e.optInt("n"));
+                if (!r.ok && sw > 0 && sh > 0)
+                    r = VScreenClient.act(this, "tap " + (int) (sw * 0.830) + " " + (int) (sh * 0.966));
+                if (!r.ok) fb = "副屏没点中表情图标 " + r.code;
+            }
+        }
+        if (fb == null) {
+            VScreenClient.Result lk = VScreenClient.look(this);
+            if (lk.screenW > 0) { sw = lk.screenW; sh = lk.screenH; }
+            java.util.List<Integer> cells = new java.util.ArrayList<Integer>();
+            if (lk.elements != null && sh > 0) {
+                for (int i = 0; i < lk.elements.length(); i++) {
+                    JSONObject e = lk.elements.optJSONObject(i);
+                    if (e == null || e.optInt("n", 0) <= 0) continue;
+                    int y = e.optInt("y", 0);
+                    String tx = e.optString("text");
+                    if (y > sh * 0.62 && e.optBoolean("clickable", true)
+                            && tx.length() <= 2 && !"发送".equals(tx))
+                        cells.add(e.optInt("n"));
+                }
+            }
+            wxlog("emoji panel cells=" + cells.size() + " screen=" + sw + "x" + sh);
+            if (cells.size() >= 4) {
+                int n = cells.get((int) (Math.random() * cells.size()));
+                r = VScreenClient.act(this, "tap #" + n);
+            } else if (sw > 0 && sh > 0) {
+                int col = (int) (Math.random() * 8), row = (int) (Math.random() * 3);
+                r = VScreenClient.act(this, "tap " + (int) (sw * (0.090 + col * 0.117))
+                        + " " + (int) (sh * (0.735 + row * 0.070)));
+            } else r = null;
+            if (r == null || !r.ok) fb = "副屏随机点表情失败" + (r == null ? "" : " " + r.code);
+        }
+        if (fb != null) {
+            final String note = fb;
+            wxlog("fallback main-screen: " + note);
+            ui.post(new Runnable() { public void run() {
+                museBubble(note + "，已降级主屏坐标流程发随机表情。");
+            } });
+            return wechatEmojiShell(search);
+        }
+        r = VScreenClient.act(this, "tap 发送");
+        wxlog("tap 发送 " + r.code + " " + r.stepsText);
+        if (r.ok) return null;
+        VScreenClient.Result lk = VScreenClient.look(this);
+        if (findElement(lk.elements, "发送") == null) {
+            wxlog("send button gone, assume sent (sticker direct-send?)");
+            return null;
+        }
+        return "随机表情副屏发送未确认（" + r.code + "），不降级重发防重复";
     }
     String wechatSendShell(String who, String content) throws Exception {
         if (shellOut("echo ok") == null) return "微信发送（Shizuku/Stellar 未连接或未授权）";
@@ -1354,13 +1507,14 @@ public class MainActivity extends Activity {
     }
     void executePendingWechat() {
         String who = pendingSearch != null ? pendingSearch : pendingWho;
+        String display = pendingWho != null ? pendingWho : who;
         String content = pendingContent;
         String kind = pendingKind;
         pendingConfirm = false; pendingKind = null; pendingWho = null; pendingContent = null; pendingSearch = null;
         if (who == null || content == null) return;
         final java.util.List<String[]> steps = new java.util.ArrayList<String[]>();
         if ("emoji".equals(kind)) {
-            steps.add(st("wechatemoji", who, "随机表情"));
+            steps.add(st("wechatemoji", who + "\t" + display, "随机表情"));
             new Thread(new Runnable() { public void run() {
                 runLocalPlan(steps, SkillStore.BUILTIN_EMOJI_ID);
             } }).start();
@@ -1713,7 +1867,7 @@ public class MainActivity extends Activity {
         return null;
     }
     boolean dispatchableStep(String step) {
-        return wechatStepKind(step) != null || launchAppOf(step) != null
+        return semanticStep(step) != null || wechatStepKind(step) != null || launchAppOf(step) != null
                 || step.matches("^(?:副屏|后台)执行.+")
                 || parseLocalPlan(step) != null;
     }
@@ -1831,6 +1985,11 @@ public class MainActivity extends Activity {
                     dispatchedConfirm = true;
                     break;
                 }
+                if (semanticStep(step) != null) {
+                    String f = runSemanticStep(step);
+                    if (f != null) { fail = f; break; }
+                    continue;
+                }
                 java.util.regex.Matcher am = java.util.regex.Pattern
                         .compile("^(?:副屏|后台)执行(.+)$").matcher(step);
                 String app = launchAppOf(step);
@@ -1849,8 +2008,17 @@ public class MainActivity extends Activity {
                 } else {
                     java.util.List<String[]> plan = parseLocalPlan(step);
                     if (plan == null) { fail = "步骤认不出：" + step; break; }
-                    String f = runLocalPlanSync(plan);
-                    if (f != null) { fail = f; break; }
+                    // Semantic anchor first: a lone 点X step goes to the
+                    // virtual screen act tap (OCR/icon), local dump tap
+                    // is only the fallback.
+                    if (plan.size() == 1 && ("clicktext".equals(plan.get(0)[0])
+                            || "clickdesc".equals(plan.get(0)[0]))) {
+                        String f = runSemanticStep("点文字:" + plan.get(0)[1]);
+                        if (f != null) { fail = f; break; }
+                    } else {
+                        String f = runLocalPlanSync(plan);
+                        if (f != null) { fail = f; break; }
+                    }
                 }
             }
             if (dispatchedConfirm) {
