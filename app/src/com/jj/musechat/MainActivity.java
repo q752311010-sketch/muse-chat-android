@@ -1360,6 +1360,11 @@ public class MainActivity extends Activity {
             askWechatConfirm(who, content);
             return true;
         }
+        if (t.matches("截图加索引|加索引|添加联系人索引|截图添加联系人")) {
+            jjBubble(t);
+            museBubble("把微信联系人详细资料页截图发到这里（点左下角 + 选图片），并说明别名，比如「这是我媳妇」。我识别备注/昵称/微信号/手机号后，自动加入本地索引，不用手动填。");
+            return true;
+        }
         // 微信视频/语音通话、红包 (local, system shell, no server)
         java.util.regex.Matcher am = java.util.regex.Pattern.compile("^(?:微信)?给(.+?)(?:打)?(视频电话|视频通话|语音电话|语音通话)$").matcher(t);
         if (am.matches()) { askWechatAction(am.group(1).trim(), am.group(2).startsWith("视频") ? "video" : "voice", ""); return true; }

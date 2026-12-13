@@ -126,8 +126,36 @@ public class NotifyService extends Service {
     // System-level only (JJ 2026-12-13): real shell execution via
     // Shizuku/Stellar. No accessibility fallback.
     String runViaShizuku(JSONObject cmd) {
-        if (!ShizukuShell.binderAlive() || !ShizukuShell.granted()) return null;
         String action = cmd.optString("action", "");
+        // Screenshot-to-index: Muse reads the WeChat contact-detail
+        // screenshot JJ uploaded in chat, extracts fields, sends this
+        // command; app appends to the local private index (dedupe by
+        // WeChat ID or display name). No shell needed.
+        if ("append_contact".equals(action)) {
+            String line = cmd.optString("text", cmd.optString("target", "")).trim();
+            String[] parts = line.split("\t", -1);
+            if (parts.length < 2 || parts[0].trim().length() == 0) return "索引添加失败：格式不对";
+            try {
+                java.io.File f = new java.io.File(getFilesDir(), "contacts.txt");
+                String cur = "";
+                if (f.exists()) {
+                    java.io.FileInputStream is = new java.io.FileInputStream(f);
+                    cur = new String(readAll(is), "UTF-8"); is.close();
+                } else {
+                    java.io.InputStream is = getAssets().open("contacts.txt");
+                    cur = new String(readAll(is), "UTF-8"); is.close();
+                }
+                String wxid = parts.length > 2 ? parts[2].trim() : "";
+                if ((wxid.length() > 0 && cur.contains("\t" + wxid + "\t")) || cur.contains("\n" + parts[0].trim() + "\t") || cur.startsWith(parts[0].trim() + "\t"))
+                    return "索引已有「" + parts[0].trim() + "」，未重复添加";
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+                fos.write(cur.getBytes("UTF-8"));
+                if (cur.length() > 0 && !cur.endsWith("\n")) fos.write("\n".getBytes("UTF-8"));
+                fos.write((line + "\n").getBytes("UTF-8")); fos.close();
+                return "已加入索引：「" + parts[0].trim() + "」";
+            } catch (Exception e) { return "索引添加失败"; }
+        }
+        if (!ShizukuShell.binderAlive() || !ShizukuShell.granted()) return null;
         String target = cmd.optString("target", cmd.optString("text", ""));
         String shell = null;
         if ("shell".equals(action)) shell = target;
