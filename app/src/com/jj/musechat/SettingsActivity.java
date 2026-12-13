@@ -1,0 +1,490 @@
+package com.jj.musechat;
+import android.app.Activity;
+import android.app.AppOpsManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.IBinder;
+import android.os.Parcel;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.List;
+
+public class SettingsActivity extends Activity {
+    LinearLayout list;
+    List<TextView> statusViews=new ArrayList<TextView>();
+    List<TextView> descViews=new ArrayList<TextView>();
+    List<String> keys=new ArrayList<String>();
+    List<Button> buttons=new ArrayList<Button>();
+    android.os.Handler ui=new android.os.Handler(android.os.Looper.getMainLooper());
+    boolean refreshing=false;
+    int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
+    GradientDrawable grad(String a,String b,int r){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.parseColor(a),Color.parseColor(b)});d.setCornerRadius(dp(r));return d;}
+    void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+
+    protected void onCreate(Bundle b){
+        super.onCreate(b);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{Color.parseColor("#14181d"),Color.parseColor("#0e1114")}));
+        LinearLayout titleRow=new LinearLayout(this);titleRow.setOrientation(LinearLayout.HORIZONTAL);titleRow.setGravity(Gravity.CENTER_VERTICAL);titleRow.setPadding(dp(12),dp(12),dp(16),dp(6));
+        Button back=new Button(this);back.setText("‹ 返回");back.setTextColor(Color.WHITE);back.setTextSize(15);back.setBackground(grad("#3a424c","#262c34",20));back.setElevation(dp(6));
+        back.setOnClickListener(new View.OnClickListener(){public void onClick(View v){finish();}});
+        titleRow.addView(back,new LinearLayout.LayoutParams(-2,dp(40)));
+        TextView title=new TextView(this);title.setText("  设置");title.setTextColor(Color.WHITE);title.setTextSize(20);
+        titleRow.addView(title,new LinearLayout.LayoutParams(0,-2,1f));
+        root.addView(titleRow);
+        ScrollView sv=new ScrollView(this);
+        list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(6),dp(14),dp(30));
+        sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1f));
+        setContentView(root);
+        build();
+    }
+    protected void onResume(){super.onResume();refreshing=true;refreshLoop();}
+    protected void onPause(){super.onPause();refreshing=false;}
+    void refreshLoop(){ if(!refreshing)return; refresh(); ui.postDelayed(new Runnable(){public void run(){refreshLoop();}},1000); }
+
+    void section(String t){
+        TextView tv=new TextView(this);tv.setText(t);tv.setTextColor(Color.parseColor("#8b949e"));tv.setTextSize(14);tv.setPadding(dp(4),dp(16),0,dp(6));
+        list.addView(tv);
+    }
+    void row(final String key,String name,String desc,final Runnable act){
+        LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14),dp(12),dp(12),dp(12));card.setBackground(grad("#2b3138","#22272e",18));card.setElevation(dp(5));
+        LinearLayout texts=new LinearLayout(this);texts.setOrientation(LinearLayout.VERTICAL);
+        TextView n=new TextView(this);n.setText(name);n.setTextColor(Color.WHITE);n.setTextSize(16);texts.addView(n);
+        TextView d=new TextView(this);d.setText(desc);d.setTextColor(Color.parseColor("#9aa4ae"));d.setTextSize(12);texts.addView(d);
+        card.addView(texts,new LinearLayout.LayoutParams(0,-2,1f));descViews.add(d);
+        TextView st=new TextView(this);st.setTextSize(13);st.setPadding(dp(8),0,dp(8),0);
+        card.addView(st);keys.add(key);statusViews.add(st);
+        Button btn=new Button(this);btn.setText("去开启");btn.setTextColor(Color.WHITE);btn.setTextSize(13);btn.setBackground(grad("#0ad06a","#06a855",18));btn.setElevation(dp(4));
+        btn.setOnClickListener(new View.OnClickListener(){public void onClick(View v){try{act.run();}catch(Exception e){toast("打不开对应设置");}}});
+        card.addView(btn,new LinearLayout.LayoutParams(-2,dp(38)));buttons.add(btn);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(10);
+        list.addView(card,lp);
+    }
+    Intent appDetails(){Intent i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);i.setData(Uri.parse("package:"+getPackageName()));return i;}
+    boolean installed(String pkg){try{getPackageManager().getPackageInfo(pkg,0);return true;}catch(Exception e){return false;}}
+    void openPkg(String pkg){Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i!=null)startActivity(i);else toast("未安装");}
+
+    java.io.File logFile(){
+        java.io.File dir=getExternalFilesDir(null);
+        if(dir!=null)return new java.io.File(dir,"logs.txt");
+        return new java.io.File(getFilesDir(),"wechat-send.log");
+    }
+    String readLogs(){
+        try{
+            java.io.File f=logFile();
+            if(!f.exists())f=new java.io.File(getFilesDir(),"wechat-send.log");
+            if(!f.exists())return "还没有日志。执行一次发送或本地指令后，这里会显示每一步。";
+            java.io.FileInputStream is=new java.io.FileInputStream(f);
+            java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();
+            byte[] buf=new byte[8192];int n;
+            while((n=is.read(buf))>0)bo.write(buf,0,n);
+            is.close();
+            String t=new String(bo.toByteArray(),"UTF-8");
+            if(t.length()>30000)t="……（只显示最近部分）\n"+t.substring(t.length()-30000);
+            return t;
+        }catch(Exception e){return "日志读取失败："+e.getMessage();}
+    }
+    void showLogs(){
+        final String text=readLogs();
+        ScrollView sv=new ScrollView(this);
+        TextView tv=new TextView(this);tv.setText(text);tv.setTextColor(Color.WHITE);tv.setTextSize(12);
+        tv.setPadding(dp(14),dp(10),dp(14),dp(10));tv.setTextIsSelectable(true);
+        sv.addView(tv);
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("操作日志")
+            .setView(sv)
+            .setPositiveButton("复制日志",new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface d,int w){
+                    android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("logs",text));
+                    toast("日志已复制");
+                }})
+            .setNeutralButton("清空",new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface d,int w){
+                    try{new java.io.FileOutputStream(logFile()).close();}catch(Exception e){}
+                    try{new java.io.FileOutputStream(new java.io.File(getFilesDir(),"wechat-send.log")).close();}catch(Exception e){}
+                    toast("日志已清空");
+                }})
+            .setNegativeButton("关闭",null)
+            .show();
+    }
+    String appVersion(){
+        try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+        catch(Exception e){return "?";}
+    }
+    void showAbout(){
+        String msg="软件名称：Muse聊天\n版本号：v"+appVersion()+"\n包名："+getPackageName()
+            +"\n\n说明：JJ 专属的 Muse 聊天与手机操作软件。不用梯子也能和 Muse 聊天；简单指令在手机本地直接执行（打开应用、发微信、视频/语音通话、红包、天气等），优先调用系统层面权限（Shizuku/Stellar），不依赖服务器。操作日志在设置→操作日志里查看。"
+            +"\n\n版本规律：小版本号逐次叠加（1.0、1.1、1.2……），每 10 个小版本号进一位大版本号（1.9 之后是 2.0）。"
+            +"\n\n"+changelogText();
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("关于本软件").setMessage(msg)
+            .setPositiveButton("知道了",null).show();
+    }
+    String changelogText(){
+        try{
+            java.io.InputStream is=getAssets().open("changelog.txt");
+            java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();
+            byte[] buf=new byte[4096];int n;
+            while((n=is.read(buf))>0)bo.write(buf,0,n);
+            is.close();
+            return new String(bo.toByteArray(),"UTF-8");
+        }catch(Exception e){return "";}
+    }
+    void build(){
+        section("Tailscale");
+        row("tailscale","Tailscale 登录","打开官方 Tailscale 应用登录连接",new Runnable(){public void run(){
+            if(installed("com.tailscale.ipn"))openPkg("com.tailscale.ipn");
+            else startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://tailscale.com/download/android")));
+        }});
+        section("本机全部权限");
+        row("notification","通知","新消息提醒",new Runnable(){public void run(){
+            if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},10);
+            else{Intent i=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);i.putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);}
+        }});
+        row("heads_up","悬浮通知","顶部横幅弹窗（小米通知管理里开）",new Runnable(){public void run(){Intent i=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);i.putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);}});
+        row("overlay","悬浮窗","显示在其他应用上层",new Runnable(){public void run(){Intent i=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);i.setData(Uri.parse("package:"+getPackageName()));startActivity(i);}});
+        row("storage","储存","文件图片读写",new Runnable(){public void run(){
+            if(Build.VERSION.SDK_INT>=30){Intent i=new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);i.setData(Uri.parse("package:"+getPackageName()));try{startActivity(i);return;}catch(Exception e){}}
+            requestPermissions(new String[]{"android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE"},11);
+        }});
+        row("mic","麦克风","语音输入录音",new Runnable(){public void run(){requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},12);}});
+        row("battery","后台运行/电池优化","加入电池优化白名单防被杀",new Runnable(){public void run(){Intent i=new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);i.setData(Uri.parse("package:"+getPackageName()));try{startActivity(i);}catch(Exception e){startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));}}});
+        row("autostart","自启动","小米自启动管理",new Runnable(){public void run(){
+            try{Intent i=new Intent();i.setComponent(new ComponentName("com.miui.securitycenter","com.miui.permcenter.autostart.AutoStartManagementActivity"));startActivity(i);}
+            catch(Exception e){startActivity(appDetails());}
+        }});
+        row("bgpopup","后台弹出界面","小米其他权限：后台打开应用/弹窗",new Runnable(){public void run(){
+            try{Intent i=new Intent("miui.intent.action.APP_PERM_EDITOR");i.setClassName("com.miui.securitycenter","com.miui.permcenter.permissions.PermissionsEditorActivity");i.putExtra("extra_pkgname",getPackageName());startActivity(i);}
+            catch(Exception e){startActivity(appDetails());}
+        }});
+        row("wireless","无线调试","开发者选项里开无线调试",new Runnable(){public void run(){
+            try{startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));}
+            catch(Exception e){toast("先在关于手机连点版本号开开发者选项");}
+        }});
+        section("本地指令");
+        row("commands","本地指令合集","本地能执行什么、识别规则，点开看全表",new Runnable(){public void run(){showCommands();}});
+        row("logs","操作日志","每次发送/本地操作步骤和日志都在这里，点查看",new Runnable(){public void run(){showLogs();}});
+        row("voiceengine","语音引擎授权","系统语音引擎要授权时点这里，去给它开麦克风/联网",new Runnable(){public void run(){openVoiceEngine();}});
+        section("微信联系人索引（本地）");
+        row("contacts","联系人索引","发微信时本地检索收件人；点导入更新看规则",new Runnable(){public void run(){
+            new android.app.AlertDialog.Builder(SettingsActivity.this)
+                .setTitle("导入联系人索引")
+                .setMessage("规则：\n1. 选一个索引文件（.md 或 .txt），从文件管理里选。\n2. 文件里每行一个联系人，两种格式都认：\n   · 表格行：| 序号 | 显示名 | ... | 检索关键词 |\n   · 纯文本行：显示名 + Tab + 别名1,别名2\n3. 导入后覆盖当前索引，存在软件私有目录，只在本机用。\n4. 微信号和手机号会保留，用于按需匹配；只存本机，别把安装包外发。\n5. 当前索引 "+contactCount()+" 人。")
+                .setPositiveButton("选文件导入",new android.content.DialogInterface.OnClickListener(){
+                    public void onClick(android.content.DialogInterface d,int w){
+                        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);
+                        try{startActivityForResult(i,43);}catch(Exception e){toast("打不开文件选择");}
+                    }})
+                .setNegativeButton("取消",null).show();
+        }});
+        section("消息提示音");
+        row("sound","消息提示音","开关、自定义、恢复默认都在这里",new Runnable(){public void run(){soundDialog();}});
+        section("Shizuku / Stellar（同一授权通道，哪个启动用哪个）");
+        row("shizuku","Shizuku 权限","先在 Shizuku 里启动服务，再点这里授权",new Runnable(){public void run(){requestManager("moe.shizuku.privileged.api","Shizuku");}});
+        row("stellar","Stellar 权限","先在 Stellar 里启动服务，再点这里授权",new Runnable(){public void run(){requestManager("roro.stellar.manager","Stellar");}});
+        section("关于本软件");
+        row("about","Muse聊天 v"+appVersion(),"版本信息与软件说明，点查看",new Runnable(){public void run(){showAbout();}});
+        row("shelltest","实测 shell 执行","真跑一条 id 命令，显示 shell uid 才算通",new Runnable(){public void run(){shellTest();}});
+    }
+
+    boolean statusOf(String key){
+        try{
+            if(key.equals("tailscale"))return tailscaleConnected();
+            if(key.equals("notification")){NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);return nm!=null&&nm.areNotificationsEnabled();}
+            if(key.equals("heads_up"))return headsUpOn();
+            if(key.equals("overlay"))return Settings.canDrawOverlays(this);
+            if(key.equals("storage")){if(Build.VERSION.SDK_INT>=30)return android.os.Environment.isExternalStorageManager();return checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE")==PackageManager.PERMISSION_GRANTED;}
+            if(key.equals("mic"))return checkSelfPermission("android.permission.RECORD_AUDIO")==PackageManager.PERMISSION_GRANTED;
+            if(key.equals("battery")){PowerManager pm=(PowerManager)getSystemService(POWER_SERVICE);return pm!=null&&pm.isIgnoringBatteryOptimizations(getPackageName());}
+            if(key.equals("autostart"))return miuiOp(10008);
+            if(key.equals("bgpopup"))return miuiOp(10021);
+            if(key.equals("wireless"))return Settings.Global.getInt(getContentResolver(),"adb_wifi_enabled",0)==1;
+            if(key.equals("shizuku"))return ShizukuShell.binderAlive()&&ShizukuShell.granted();
+            if(key.equals("stellar"))return ShizukuShell.binderAlive()&&ShizukuShell.granted();
+            if(key.equals("shelltest"))return ShizukuShell.binderAlive()&&ShizukuShell.granted();
+            if(key.equals("commands")||key.equals("voiceengine")||key.equals("logs")||key.equals("about"))return true;
+            if(key.equals("contacts"))return contactCount()>0;
+            if(key.equals("sound"))return getSharedPreferences("notify",MODE_PRIVATE).getBoolean("soundOn",true);
+        }catch(Exception e){}
+        return false;
+    }
+    String labelOf(String key,boolean ok){
+        if(key.equals("tailscale"))return ok?"✓ 已连接":(installed("com.tailscale.ipn")?"已安装未连接":"✗ 未安装");
+        if(key.equals("autostart")||key.equals("bgpopup"))return ok?"✓ 已开启":"✗ 未开启";
+        if(key.equals("shizuku")||key.equals("stellar")){
+            String pkg=key.equals("shizuku")?"moe.shizuku.privileged.api":"roro.stellar.manager";
+            if(!installed(pkg))return "✗ 未安装";
+            if(ok)return "✓ 已授权 uid="+ShizukuShell.serverUid();
+            if(!ShizukuShell.binderAlive())return "✗ 服务未连接";
+            return "✗ 已连接未授权";
+        }
+        if(key.equals("shelltest"))return ok?"✓ 可执行":"✗ 不可执行";
+        if(key.equals("wireless"))return ok?"✓ 已开启":"✗ 未开启";
+        if(key.equals("commands")||key.equals("logs"))return "查看";
+        if(key.equals("about"))return "v"+appVersion();
+        if(key.equals("voiceengine"))return "去授权";
+        if(key.equals("contacts"))return "✓ "+contactCount()+" 人";
+        if(key.equals("sound")){
+            android.content.SharedPreferences sp=getSharedPreferences("notify",MODE_PRIVATE);
+            if(!sp.getBoolean("soundOn",true))return "✗ 已关闭";
+            return sp.getString("soundUri",null)!=null?"✓ 自定义":"✓ 默认";
+        }
+        return ok?"✓ 已开启":"✗ 未开启";
+    }
+    String localIp(){
+        try{
+            java.util.Enumeration<java.net.NetworkInterface> e=java.net.NetworkInterface.getNetworkInterfaces();
+            while(e.hasMoreElements()){
+                java.net.NetworkInterface n=e.nextElement();
+                if(!n.isUp()||n.isLoopback())continue;
+                java.util.Enumeration<java.net.InetAddress> a=n.getInetAddresses();
+                while(a.hasMoreElements()){
+                    java.net.InetAddress ad=a.nextElement();
+                    if(ad instanceof java.net.Inet4Address&&!ad.isLoopbackAddress())return ad.getHostAddress();
+                }
+            }
+        }catch(Exception ex){}
+        return "未知";
+    }
+    void refresh(){
+        for(int i=0;i<keys.size();i++){
+            String key=keys.get(i);
+            boolean ok=statusOf(key);
+            TextView st=statusViews.get(i);
+            st.setText(labelOf(key,ok));
+            st.setTextColor(Color.parseColor(ok?"#0ad06a":"#ff5a5a"));
+            if(key.equals("tailscale"))buttons.get(i).setText("打开");
+            else if(key.equals("commands")||key.equals("logs")||key.equals("about"))buttons.get(i).setText("查看");
+            else if(key.equals("voiceengine"))buttons.get(i).setText("去授权");
+            else if(key.equals("contacts"))buttons.get(i).setText("导入更新");
+            else if(key.equals("sound"))buttons.get(i).setText("设置");
+            else buttons.get(i).setText(ok?"已开启":"去开启");
+            if(key.equals("sound")){
+                android.content.SharedPreferences sp=getSharedPreferences("notify",MODE_PRIVATE);
+                String nm=sp.getString("soundName",null);
+                descViews.get(i).setText(!sp.getBoolean("soundOn",true)?"已关闭，点设置可打开":(nm==null?"默认提示音，点设置可自定义":"自定义："+nm));
+            }
+            if(key.equals("wireless")){
+                int wifi=0,adb=0;
+                try{wifi=Settings.Global.getInt(getContentResolver(),"adb_wifi_enabled",0);}catch(Exception e){}
+                try{adb=Settings.Global.getInt(getContentResolver(),"adb_enabled",0);}catch(Exception e){}
+                descViews.get(i).setText("无线调试:"+(wifi==1?"开":"关")+" ADB:"+(adb==1?"开":"关")+" IP:"+localIp()+" 端口:系统不开放查询，在无线调试页看");
+            }
+            if(key.equals("heads_up")){
+                NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+                NotificationChannel ch=nm==null?null:nm.getNotificationChannel("muse_msg");
+                descViews.get(i).setText("通知:"+(nm!=null&&nm.areNotificationsEnabled()?"开":"关")+" 通道重要性:"+(ch==null?"未建":String.valueOf(ch.getImportance()))+"（4=高/悬浮）");
+            }
+            if(key.equals("shizuku")||key.equals("stellar")){
+                descViews.get(i).setText("服务binder:"+(ShizukuShell.binderAlive()?"已连接":"未连接")+" 授权:"+(ShizukuShell.granted()?"已授权":"未授权")+" uid="+ShizukuShell.serverUid());
+            }
+        }
+    }
+    boolean headsUpOn(){
+        NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        if(nm==null||!nm.areNotificationsEnabled())return false;
+        NotificationChannel ch=nm.getNotificationChannel("muse_msg");
+        if(ch==null){
+            ch=new NotificationChannel("muse_msg","Muse 新消息",NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("Muse 发来新消息时悬浮弹窗提醒");
+            nm.createNotificationChannel(ch);
+            ch=nm.getNotificationChannel("muse_msg");
+        }
+        return ch!=null&&ch.getImportance()>=NotificationManager.IMPORTANCE_HIGH;
+    }
+    // MIUI custom app-ops: 10008=autostart, 10021=background start activity.
+    boolean miuiOp(int op){
+        try{
+            AppOpsManager ao=(AppOpsManager)getSystemService(APP_OPS_SERVICE);
+            java.lang.reflect.Method m=AppOpsManager.class.getMethod("checkOpNoThrow",int.class,int.class,String.class);
+            int r=(Integer)m.invoke(ao,op,android.os.Process.myUid(),getPackageName());
+            return r==AppOpsManager.MODE_ALLOWED;
+        }catch(Exception e){return false;}
+    }
+    protected void onActivityResult(int req,int res,Intent data){
+        super.onActivityResult(req,res,data);
+        if(req==43&&res==RESULT_OK&&data!=null&&data.getData()!=null){importContacts(data.getData());return;}
+        if(req==42&&res==RESULT_OK&&data!=null&&data.getData()!=null){
+            Uri u=data.getData();
+            try{getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception e){}
+            String name="自定义音频";
+            try{
+                android.database.Cursor cur=getContentResolver().query(u,null,null,null,null);
+                if(cur!=null&&cur.moveToFirst()){
+                    int idx=cur.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                    if(idx>=0&&cur.getString(idx)!=null)name=cur.getString(idx);
+                    cur.close();
+                }
+            }catch(Exception e){}
+            getSharedPreferences("notify",MODE_PRIVATE).edit().putString("soundUri",u.toString()).putString("soundName",name).putBoolean("soundOn",true).apply();
+            toast("已设为提示音："+name);
+            try{
+                android.media.Ringtone r=android.media.RingtoneManager.getRingtone(this,u);
+                if(r!=null)r.play();
+            }catch(Exception e){}
+            refresh();
+        }
+    }
+    int contactCount(){
+        try{
+            java.io.File f=new java.io.File(getFilesDir(),"contacts.txt");
+            java.io.InputStream is=f.exists()?new java.io.FileInputStream(f):getAssets().open("contacts.txt");
+            java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+            byte[] buf=new byte[8192];int n;while((n=is.read(buf))>0)out.write(buf,0,n);
+            String txt=new String(out.toByteArray(),"UTF-8");
+            int c=0;for(String ln:txt.split("\n"))if(ln.contains("\t"))c++;
+            return c;
+        }catch(Exception e){return 0;}
+    }
+    void importContacts(android.net.Uri u){
+        try{
+            java.io.InputStream is=getContentResolver().openInputStream(u);
+            java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+            byte[] buf=new byte[8192];int n;while((n=is.read(buf))>0)out.write(buf,0,n);
+            String txt=new String(out.toByteArray(),"UTF-8");
+            StringBuilder sb=new StringBuilder();
+            for(String ln:txt.split("\n")){
+                ln=ln.trim();
+                if(ln.contains("\t")){sb.append(ln).append("\n");continue;}
+                if(!ln.startsWith("|")||ln.contains("---"))continue;
+                String[] cols=ln.replaceAll("^\\||\\|$","").split("\\|");
+                if(cols.length<3)continue;
+                String first=cols[0].trim();
+                if(!first.matches("\\d+"))continue;
+                String display=cols[1].trim().replace("**","");
+                String nick="",wechat="",phone="";
+                if(cols.length>=9){nick=cols[2].trim();wechat=cols[3].trim();phone=cols[4].trim();}
+                else if(cols.length>=6){nick=cols[3].trim();}
+                if(nick.equals("—"))nick="";if(wechat.equals("—"))wechat="";if(phone.equals("—"))phone="";
+                String kw=cols[cols.length-1].trim().replace("**","");
+                StringBuilder kws=new StringBuilder();
+                for(String k:kw.split("[、，,；;]")){
+                    k=k.trim();
+                    if(k.length()>0&&k.length()<=30){if(kws.length()>0)kws.append(",");kws.append(k);}
+                }
+                if(display.length()>0)sb.append(display).append("\t").append(kws).append("\t").append(wechat).append("\t").append(phone).append("\t").append(nick).append("\n");
+            }
+            if(sb.length()==0){toast("没解析出联系人，文件格式不对");return;}
+            java.io.FileOutputStream fos=new java.io.FileOutputStream(new java.io.File(getFilesDir(),"contacts.txt"));
+            fos.write(sb.toString().getBytes("UTF-8"));fos.close();
+            toast("索引已更新："+contactCount()+" 人");refresh();
+        }catch(Exception e){toast("导入失败");}
+    }
+    void showCommands(){
+        try{
+            java.io.InputStream is=getAssets().open("commands.txt");
+            java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+            byte[] buf=new byte[8192];int n;while((n=is.read(buf))>0)out.write(buf,0,n);
+            TextView tv=new TextView(this);tv.setText(new String(out.toByteArray(),"UTF-8"));tv.setTextSize(14);tv.setPadding(dp(16),dp(8),dp(16),dp(8));
+            ScrollView sv=new ScrollView(this);sv.addView(tv);
+            new android.app.AlertDialog.Builder(this).setTitle("本地指令合集").setView(sv).setPositiveButton("好",null).show();
+        }catch(Exception e){toast("读不到合集");}
+    }
+    void openVoiceEngine(){
+        // Find whichever app provides speech recognition on this phone and
+        // open its app-info page so JJ can grant mic/network there.
+        try{
+            Intent probe=new Intent("android.speech.action.RECOGNIZE_SPEECH");
+            java.util.List<android.content.pm.ResolveInfo> list=getPackageManager().queryIntentActivities(probe,0);
+            String chosen=null;
+            if(list!=null)for(android.content.pm.ResolveInfo ri:list){
+                String pkg=ri.activityInfo.packageName;
+                if(pkg.contains("miui")||pkg.contains("xiaomi")){chosen=pkg;break;}
+                if(chosen==null)chosen=pkg;
+            }
+            if(chosen==null&&installed("com.miui.voiceassist"))chosen="com.miui.voiceassist";
+            if(chosen!=null){
+                String pkg=chosen;
+                Intent i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                i.setData(Uri.parse("package:"+pkg));startActivity(i);
+                toast("给这个语音引擎开麦克风和联网权限");
+                return;
+            }
+        }catch(Exception e){}
+        try{
+            Intent i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            i.setData(Uri.parse("package:com.miui.voiceassist"));startActivity(i);
+        }catch(Exception e){toast("在系统设置>应用里搜「语音引擎」授权");}
+    }
+    boolean tailscaleConnected(){
+        try{
+            java.util.Enumeration<java.net.NetworkInterface> e=java.net.NetworkInterface.getNetworkInterfaces();
+            while(e.hasMoreElements()){
+                java.net.NetworkInterface n=e.nextElement();
+                if(!n.isUp())continue;
+                java.util.Enumeration<java.net.InetAddress> a=n.getInetAddresses();
+                while(a.hasMoreElements()){
+                    String ip=a.nextElement().getHostAddress();
+                    if(ip!=null&&ip.startsWith("100.")){
+                        int second=Integer.parseInt(ip.split("\\.")[1]);
+                        if(second>=64&&second<=127)return true;
+                    }
+                }
+            }
+        }catch(Exception ex){}
+        return false;
+    }
+    void soundDialog(){
+        final android.content.SharedPreferences sp=getSharedPreferences("notify",MODE_PRIVATE);
+        boolean on=sp.getBoolean("soundOn",true);
+        String nm=sp.getString("soundName",null);
+        String[] items=new String[]{
+            on?"关闭提示音":"开启提示音",
+            "自定义提示音（选音频文件）"+(nm==null?"":"，当前："+nm),
+            "恢复默认提示音"};
+        new android.app.AlertDialog.Builder(this).setTitle("消息提示音")
+            .setItems(items,new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface d,int w){
+                    if(w==0){
+                        boolean cur=sp.getBoolean("soundOn",true);
+                        sp.edit().putBoolean("soundOn",!cur).apply();
+                        toast(!cur?"提示音已开":"提示音已关");refresh();
+                    }else if(w==1){
+                        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        i.setType("audio/*");i.addCategory(Intent.CATEGORY_OPENABLE);
+                        try{startActivityForResult(i,42);}catch(Exception e){toast("打不开文件选择");}
+                    }else{
+                        sp.edit().remove("soundUri").remove("soundName").apply();
+                        toast("已恢复默认提示音");refresh();
+                    }
+                }}).show();
+    }
+    void shellTest(){
+        toast("正在实测…");
+        new Thread(new Runnable(){public void run(){
+            final String r=ShizukuShell.exec("id",10000);
+            ui.post(new Runnable(){public void run(){
+                new android.app.AlertDialog.Builder(SettingsActivity.this).setTitle("shell 实测结果").setMessage(r).setPositiveButton("好",null).show();
+                refresh();
+            }});
+        }}).start();
+    }
+    void requestManager(String pkg,String name){
+        if(!installed(pkg)){toast("未安装 "+name);return;}
+        if(!ShizukuShell.binderAlive()){toast(name+" 服务未连接，先打开 "+name+" 启动服务，启动后回这里");openPkg(pkg);return;}
+        if(ShizukuShell.granted()){toast("已授权，uid="+ShizukuShell.serverUid());refresh();return;}
+        if(ShizukuShell.requestPermission(100))toast("已请求授权，在弹窗里允许");
+        else {toast("请求失败，打开 "+name+" 手动授权");openPkg(pkg);}
+    }
+}
