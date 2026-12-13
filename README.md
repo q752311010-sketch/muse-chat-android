@@ -1,5 +1,7 @@
 # Muse隧道（Muse Tunnel）
 
+<img src="icon.png" width="128" alt="Muse隧道图标：Muse 默认形象 Jolly 站在绿色隧道口">
+
 > **不可商用，商用付费。** 个人学习、研究、非营利使用免费；任何商业用途必须事先取得作者付费授权。详见 [LICENSE](LICENSE)。
 
 Muse隧道是一款 Android 手机操作软件。在大陆国内网络环境下，不用梯子，也能正常使用 Muse 的部分功能；后期将内置 Tailscale，实现内网穿透组网。
