@@ -131,13 +131,17 @@ public class SettingsActivity extends Activity {
         catch(Exception e){return "?";}
     }
     void showAbout(){
-        String msg="软件名称：Muse隧道\n版本号：v"+appVersion()+"\n包名："+getPackageName()
+        String msg="软件名称：Muse隧道\n版本号：v"+appVersion()+"\n包名："+getPackageName()+"\nGitHub：https://github.com/q752311010-sketch/muse-chat-android"
             +"\n\n说明：JJ 专属的 Muse 隧道与手机操作软件。在大陆国内网络环境下不用梯子，也能正常使用 Muse 部分功能；后期内置 Tailscale 内网穿透组网。简单指令在手机本地直接执行（打开应用、发微信、视频/语音通话、红包、天气等），优先调用系统层面权限（Shizuku/Stellar），不依赖服务器。操作日志在设置→操作日志里查看。目标：用户只需告诉 Muse 想做什么，Muse 通过本软件取得手机最高控制权限独自完成——软件聊天里的指令偏向本地化调取系统命令执行，Muse 云端指令偏向更高效、更快捷、更智能地执行，最终实现本地化独立完成用户所有指令需求。"
             +"\n\n版本规律：小版本号逐次叠加（1.0、1.1、1.2……），每 10 个小版本号进一位大版本号（1.9 之后是 2.0）。"
             +"\n\n"+changelogText();
         new android.app.AlertDialog.Builder(this)
             .setTitle("关于本软件").setMessage(msg)
-            .setPositiveButton("知道了",null).show();
+            .setPositiveButton("打开 GitHub",new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface d,int w){
+                    startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/q752311010-sketch/muse-chat-android")));
+                }})
+            .setNegativeButton("关闭",null).show();
     }
     String changelogText(){
         try{
@@ -148,6 +152,48 @@ public class SettingsActivity extends Activity {
             is.close();
             return new String(bo.toByteArray(),"UTF-8");
         }catch(Exception e){return "";}
+    }
+    void updateDialog(){
+        final boolean auto=getSharedPreferences("notify",MODE_PRIVATE).getBoolean("autoUpdate",false);
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("检查更新")
+            .setMessage("当前版本 v"+appVersion()+"\n更新通道：GitHub 项目 version.json\n自动检查更新："+(auto?"已开启（打开软件时自动检查）":"已关闭"))
+            .setPositiveButton("立即检查",new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface d,int w){checkUpdate(true);}})
+            .setNeutralButton(auto?"关闭自动检查":"开启自动检查",new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface d,int w){
+                    getSharedPreferences("notify",MODE_PRIVATE).edit().putBoolean("autoUpdate",!auto).apply();
+                    toast(!auto?"已开启自动检查更新":"已关闭自动检查更新");refresh();
+                }})
+            .setNegativeButton("取消",null).show();
+    }
+    void checkUpdate(final boolean manual){
+        if(manual)toast("正在检查更新…");
+        new Thread(new Runnable(){public void run(){
+            try{
+                java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://raw.githubusercontent.com/q752311010-sketch/muse-chat-android/main/version.json").openConnection();
+                c.setConnectTimeout(10000);c.setReadTimeout(10000);
+                java.io.InputStream is=c.getInputStream();
+                java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();
+                byte[] buf=new byte[4096];int n;while((n=is.read(buf))>0)bo.write(buf,0,n);
+                org.json.JSONObject j=new org.json.JSONObject(new String(bo.toByteArray(),"UTF-8"));
+                final String latest=j.optString("version",""), notes=j.optString("notes",""), url=j.optString("download","");
+                ui.post(new Runnable(){public void run(){
+                    if(latest.length()>0&&!latest.equals(appVersion())){
+                        new android.app.AlertDialog.Builder(SettingsActivity.this)
+                            .setTitle("有新版本 v"+latest)
+                            .setMessage("当前 v"+appVersion()+"\n"+notes)
+                            .setPositiveButton("去下载",new android.content.DialogInterface.OnClickListener(){
+                                public void onClick(android.content.DialogInterface d,int w){
+                                    if(url.length()>0)startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
+                                }})
+                            .setNegativeButton("以后再说",null).show();
+                    }else if(manual)toast("已是最新版本 v"+appVersion());
+                }});
+            }catch(Exception e){
+                if(manual)ui.post(new Runnable(){public void run(){toast("检查更新失败，网络不通");}});
+            }
+        }}).start();
     }
     void build(){
         section("Tailscale");
@@ -209,6 +255,7 @@ public class SettingsActivity extends Activity {
         row("stellar","Stellar 权限","先在 Stellar 里启动服务，再点这里授权",new Runnable(){public void run(){requestManager("roro.stellar.manager","Stellar");}});
         section("关于本软件");
         row("about","Muse隧道 v"+appVersion(),"版本信息与软件说明，点查看",new Runnable(){public void run(){showAbout();}});
+        row("update","检查更新","主动检查更新，或开启自动检查更新",new Runnable(){public void run(){updateDialog();}});
         row("shelltest","实测 shell 执行","真跑一条 id 命令，显示 shell uid 才算通",new Runnable(){public void run(){shellTest();}});
     }
 
@@ -227,7 +274,7 @@ public class SettingsActivity extends Activity {
             if(key.equals("shizuku"))return ShizukuShell.binderAlive()&&ShizukuShell.granted();
             if(key.equals("stellar"))return ShizukuShell.binderAlive()&&ShizukuShell.granted();
             if(key.equals("shelltest"))return ShizukuShell.binderAlive()&&ShizukuShell.granted();
-            if(key.equals("commands")||key.equals("voiceengine")||key.equals("logs")||key.equals("about"))return true;
+            if(key.equals("commands")||key.equals("voiceengine")||key.equals("logs")||key.equals("about")||key.equals("update"))return true;
             if(key.equals("contacts"))return contactCount()>0;
             if(key.equals("sound"))return getSharedPreferences("notify",MODE_PRIVATE).getBoolean("soundOn",true);
         }catch(Exception e){}
@@ -247,6 +294,7 @@ public class SettingsActivity extends Activity {
         if(key.equals("wireless"))return ok?"✓ 已开启":"✗ 未开启";
         if(key.equals("commands")||key.equals("logs"))return "查看";
         if(key.equals("about"))return "v"+appVersion();
+        if(key.equals("update"))return getSharedPreferences("notify",MODE_PRIVATE).getBoolean("autoUpdate",false)?"✓ 自动检查":"手动检查";
         if(key.equals("voiceengine"))return "去授权";
         if(key.equals("contacts"))return "✓ "+contactCount()+" 人";
         if(key.equals("sound")){
@@ -280,6 +328,7 @@ public class SettingsActivity extends Activity {
             st.setTextColor(Color.parseColor(ok?"#0ad06a":"#ff5a5a"));
             if(key.equals("tailscale"))buttons.get(i).setText("打开");
             else if(key.equals("commands")||key.equals("logs")||key.equals("about"))buttons.get(i).setText("查看");
+            else if(key.equals("update"))buttons.get(i).setText("检查");
             else if(key.equals("voiceengine"))buttons.get(i).setText("去授权");
             else if(key.equals("contacts"))buttons.get(i).setText("导入更新");
             else if(key.equals("sound"))buttons.get(i).setText("设置");

@@ -216,7 +216,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9);
         try { startService(new Intent(this, NotifyService.class)); } catch (Exception e) { }
 
-        poll();
+        poll(); autoUpdateCheck();
         ui.postDelayed(new Runnable() {
             public void run() { poll(); ui.postDelayed(this, 3000); }
         }, 3000);
