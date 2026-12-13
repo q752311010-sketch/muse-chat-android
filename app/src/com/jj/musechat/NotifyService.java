@@ -181,6 +181,22 @@ public class NotifyService extends Service {
                     + "b=$(grep -oE '(text|content-desc)=\"" + safe + "\"[^>]*bounds=\"[^\"]*\"' /sdcard/muse_dump.xml | head -1 | grep -oE '[0-9]+' | tr '\n' ' '); "
                     + "set -- $b; if [ $# -ge 4 ]; then input tap $((($1+$3)/2)) $((($2+$4)/2)); echo clicked; else echo not-found; exit 1; fi";
         }
+        // Generic agent actions: any agent (Muse, Doubao, other LLMs)
+        // can drive the phone through the same command channel.
+        else if ("tap_ratio".equals(action))
+            shell = "s=$(wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); w=${s%x*}; h=${s#*x}; input tap $(echo "$w*" + cmd.optDouble("x", 0) + " | bc | cut -d. -f1) $(echo "$h*" + cmd.optDouble("y", 0) + " | bc | cut -d. -f1); echo tapped";
+        else if ("long_press".equals(action))
+            shell = "input swipe " + (int) cmd.optDouble("x", 0) + " " + (int) cmd.optDouble("y", 0) + " " + (int) cmd.optDouble("x", 0) + " " + (int) cmd.optDouble("y", 0) + " " + cmd.optLong("duration", 800) + "; echo long-pressed";
+        else if ("open_url".equals(action) && target.startsWith("http"))
+            shell = "am start -a android.intent.action.VIEW -d '" + target.replace("'", "") + "' >/dev/null 2>&1; echo opened-url";
+        else if ("key".equals(action) && target.matches("[A-Z0-9_]+"))
+            shell = "input keyevent " + target + "; echo key-sent";
+        else if ("get_battery".equals(action))
+            shell = "dumpsys battery | grep -E 'level|status|temperature'";
+        else if ("get_screen".equals(action))
+            shell = "wm size; dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -2";
+        else if ("screenshot".equals(action))
+            shell = "screencap -p /sdcard/muse_shot.png && ls -l /sdcard/muse_shot.png";
         else if ("wait".equals(action)) {
             try { Thread.sleep(Math.min(cmd.optLong("duration", 1000), 10000)); } catch (Exception e) { }
             return "[Shizuku] 已等待";
