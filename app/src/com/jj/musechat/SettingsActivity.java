@@ -237,31 +237,6 @@ public class SettingsActivity extends Activity {
             toast("桌面图标已换成「"+label+"」，回桌面看看");
         }catch(Exception e){toast("更换失败："+e.getMessage());}
     }
-    protected void onActivityResult(int req,int res,Intent data){
-        super.onActivityResult(req,res,data);
-        if(req==77&&res==RESULT_OK&&data!=null&&data.getData()!=null){
-            try{
-                java.io.InputStream is=getContentResolver().openInputStream(data.getData());
-                android.graphics.Bitmap bmp=android.graphics.BitmapFactory.decodeStream(is);
-                int side=Math.min(bmp.getWidth(),bmp.getHeight());
-                bmp=android.graphics.Bitmap.createBitmap(bmp,(bmp.getWidth()-side)/2,(bmp.getHeight()-side)/2,side,side);
-                bmp=android.graphics.Bitmap.createScaledBitmap(bmp,192,192,true);
-                java.io.FileOutputStream fos=openFileOutput("custom_icon.png",MODE_PRIVATE);
-                bmp.compress(android.graphics.Bitmap.CompressFormat.PNG,100,fos);fos.close();
-                // Android 不允许任意文件直接当启动图标，用桌面快捷方式承载自定义图标
-                android.content.pm.ShortcutManager sm=(android.content.pm.ShortcutManager)getSystemService(SHORTCUT_SERVICE);
-                if(sm!=null&&sm.isRequestPinShortcutSupported()){
-                    android.content.pm.ShortcutInfo si=new android.content.pm.ShortcutInfo.Builder(this,"custom-icon")
-                        .setShortLabel("Muse隧道")
-                        .setIcon(android.graphics.drawable.Icon.createWithBitmap(bmp))
-                        .setIntent(new Intent(this,MainActivity.class).setAction(Intent.ACTION_MAIN))
-                        .build();
-                    sm.requestPinShortcut(si,null);
-                    toast("已生成自定义图标快捷方式，确认添加到桌面");
-                }else toast("自定义图标已保存，此桌面不支持添加快捷方式");
-            }catch(Exception e){toast("上传失败："+e.getMessage());}
-        }
-    }
     void build(){
         section("Tailscale");
         row("tailscale","Tailscale 登录","打开官方 Tailscale 应用登录连接",new Runnable(){public void run(){
@@ -447,6 +422,29 @@ public class SettingsActivity extends Activity {
     }
     protected void onActivityResult(int req,int res,Intent data){
         super.onActivityResult(req,res,data);
+        if(req==77&&res==RESULT_OK&&data!=null&&data.getData()!=null){
+            try{
+                java.io.InputStream is=getContentResolver().openInputStream(data.getData());
+                android.graphics.Bitmap bmp=android.graphics.BitmapFactory.decodeStream(is);
+                int side=Math.min(bmp.getWidth(),bmp.getHeight());
+                bmp=android.graphics.Bitmap.createBitmap(bmp,(bmp.getWidth()-side)/2,(bmp.getHeight()-side)/2,side,side);
+                bmp=android.graphics.Bitmap.createScaledBitmap(bmp,192,192,true);
+                java.io.FileOutputStream fos=openFileOutput("custom_icon.png",MODE_PRIVATE);
+                bmp.compress(android.graphics.Bitmap.CompressFormat.PNG,100,fos);fos.close();
+                // Android 不允许任意文件直接当启动图标，用桌面快捷方式承载自定义图标
+                android.content.pm.ShortcutManager sm=(android.content.pm.ShortcutManager)getSystemService(SHORTCUT_SERVICE);
+                if(sm!=null&&sm.isRequestPinShortcutSupported()){
+                    android.content.pm.ShortcutInfo si=new android.content.pm.ShortcutInfo.Builder(this,"custom-icon")
+                        .setShortLabel("Muse隧道")
+                        .setIcon(android.graphics.drawable.Icon.createWithBitmap(bmp))
+                        .setIntent(new Intent(this,MainActivity.class).setAction(Intent.ACTION_MAIN))
+                        .build();
+                    sm.requestPinShortcut(si,null);
+                    toast("已生成自定义图标快捷方式，确认添加到桌面");
+                }else toast("自定义图标已保存，此桌面不支持添加快捷方式");
+            }catch(Exception e){toast("上传失败："+e.getMessage());}
+        }
+
         if(req==43&&res==RESULT_OK&&data!=null&&data.getData()!=null){importContacts(data.getData());return;}
         if(req==42&&res==RESULT_OK&&data!=null&&data.getData()!=null){
             Uri u=data.getData();

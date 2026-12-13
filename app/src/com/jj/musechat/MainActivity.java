@@ -1914,6 +1914,20 @@ public class MainActivity extends Activity {
     }
 
     // ---- helpers ----
+    void autoUpdateCheck() {
+        if (!getSharedPreferences("notify", MODE_PRIVATE).getBoolean("autoUpdate", false)) return;
+        new Thread(new Runnable() { public void run() {
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://raw.githubusercontent.com/q752311010-sketch/muse-chat-android/main/version.json").openConnection();
+                c.setConnectTimeout(10000); c.setReadTimeout(10000);
+                org.json.JSONObject j = new org.json.JSONObject(readAll(c.getInputStream()));
+                final String latest = j.optString("version", "");
+                String cur = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                if (latest.length() > 0 && !latest.equals(cur))
+                    ui.post(new Runnable() { public void run() { museBubble("有新版本 v" + latest + "，去设置→检查更新下载。"); } });
+            } catch (Exception e) { }
+        } }).start();
+    }
     @Override protected void onResume() { super.onResume(); NotifyService.foreground = true; }
     @Override protected void onPause() { super.onPause(); NotifyService.foreground = false; }
 

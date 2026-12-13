@@ -140,10 +140,10 @@ public class NotifyService extends Service {
                 String cur = "";
                 if (f.exists()) {
                     java.io.FileInputStream is = new java.io.FileInputStream(f);
-                    cur = new String(readAll(is), "UTF-8"); is.close();
+                    cur = readAll(is); is.close();
                 } else {
                     java.io.InputStream is = getAssets().open("contacts.txt");
-                    cur = new String(readAll(is), "UTF-8"); is.close();
+                    cur = readAll(is); is.close();
                 }
                 String wxid = parts.length > 2 ? parts[2].trim() : "";
                 if ((wxid.length() > 0 && cur.contains("\t" + wxid + "\t")) || cur.contains("\n" + parts[0].trim() + "\t") || cur.startsWith(parts[0].trim() + "\t"))
@@ -184,7 +184,7 @@ public class NotifyService extends Service {
         // Generic agent actions: any agent (Muse, Doubao, other LLMs)
         // can drive the phone through the same command channel.
         else if ("tap_ratio".equals(action))
-            shell = "s=$(wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); w=${s%x*}; h=${s#*x}; input tap $(echo "$w*" + cmd.optDouble("x", 0) + " | bc | cut -d. -f1) $(echo "$h*" + cmd.optDouble("y", 0) + " | bc | cut -d. -f1); echo tapped";
+            shell = "s=$(wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); w=${s%x*}; h=${s#*x}; x=$(awk \"BEGIN{printf \"%d\",$w*" + cmd.optDouble("x",0) + "}\"); y=$(awk \"BEGIN{printf \"%d\",$h*" + cmd.optDouble("y",0) + "}\"); input tap $x $y; echo tapped";
         else if ("long_press".equals(action))
             shell = "input swipe " + (int) cmd.optDouble("x", 0) + " " + (int) cmd.optDouble("y", 0) + " " + (int) cmd.optDouble("x", 0) + " " + (int) cmd.optDouble("y", 0) + " " + cmd.optLong("duration", 800) + "; echo long-pressed";
         else if ("open_url".equals(action) && target.startsWith("http"))
