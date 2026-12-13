@@ -23,6 +23,42 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity-alias android:name=".Iconglobe" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Muse隧道" android:icon="@mipmap/ic_globe">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icontunnel" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Muse隧道" android:icon="@mipmap/ic_tunnel">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Iconportal" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Muse隧道" android:icon="@mipmap/ic_portal">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Iconkey" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Muse隧道" android:icon="@mipmap/ic_key">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Iconminimal" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Muse隧道" android:icon="@mipmap/ic_minimal">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Iconbinary" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Muse隧道" android:icon="@mipmap/ic_binary">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Iconvortex" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Muse隧道" android:icon="@mipmap/ic_vortex">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Iconhold" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Muse隧道" android:icon="@mipmap/ic_hold">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Iconpinch" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Muse隧道" android:icon="@mipmap/ic_pinch">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Iconstylea" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Muse隧道" android:icon="@mipmap/ic_stylea">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Iconstyleb" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Muse隧道" android:icon="@mipmap/ic_styleb">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Iconrandom" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Muse隧道" android:icon="@mipmap/ic_random">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
             <activity android:name=".SettingsActivity" android:exported="false"/>
         <provider android:name=".ShizukuBinderProvider" android:authorities="com.jj.musechat.shizuku" android:exported="true" android:multiprocess="false" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
             <service android:name=".NotifyService" android:exported="false"/>

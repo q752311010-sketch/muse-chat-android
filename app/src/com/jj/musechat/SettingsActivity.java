@@ -195,6 +195,73 @@ public class SettingsActivity extends Activity {
             }
         }}).start();
     }
+    static final String[][] ICONS={
+        {"globe","地球A·抱地球"},{"tunnel","隧道口"},{"portal","传送门"},{"key","钥匙拱门"},
+        {"minimal","极简圆环"},{"binary","二进制隧道"},{"vortex","二进制漩涡"},{"hold","捧地球"},
+        {"pinch","捏地球"},{"stylea","毛绒抱地球"},{"styleb","毛绒地球里"},{"random","数字冲浪"}};
+    void iconLibrary(){
+        android.widget.ScrollView sv=new android.widget.ScrollView(this);
+        android.widget.GridLayout gl=new android.widget.GridLayout(this);gl.setColumnCount(3);gl.setPadding(24,24,24,24);
+        for(final String[] ic:ICONS){
+            android.widget.LinearLayout cell=new android.widget.LinearLayout(this);
+            cell.setOrientation(android.widget.LinearLayout.VERTICAL);cell.setGravity(android.view.Gravity.CENTER);
+            cell.setPadding(12,12,12,12);
+            android.widget.ImageView iv=new android.widget.ImageView(this);
+            try{iv.setImageBitmap(android.graphics.BitmapFactory.decodeStream(getAssets().open("icons/"+ic[0]+".png")));}catch(Exception e){}
+            iv.setLayoutParams(new android.widget.LinearLayout.LayoutParams(180,180));
+            android.widget.TextView tv=new android.widget.TextView(this);tv.setText(ic[1]);tv.setTextColor(0xFFD8DEE6);tv.setTextSize(12);
+            cell.addView(iv);cell.addView(tv);
+            cell.setOnClickListener(new android.view.View.OnClickListener(){public void onClick(android.view.View v){switchIcon(ic[0],ic[1]);}});
+            gl.addView(cell);
+        }
+        sv.addView(gl);
+        new android.app.AlertDialog.Builder(this).setTitle("图标库：点一张换桌面图标")
+            .setView(sv)
+            .setPositiveButton("上传图片更换",new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface d,int w){
+                    Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);
+                    startActivityForResult(i,77);
+                }})
+            .setNegativeButton("关闭",null).show();
+    }
+    void switchIcon(String name,String label){
+        try{
+            android.content.pm.PackageManager pm=getPackageManager();
+            pm.setComponentEnabledSetting(new android.content.ComponentName(this,MainActivity.class),
+                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,android.content.pm.PackageManager.DONT_KILL_APP);
+            for(String[] ic:ICONS)
+                pm.setComponentEnabledSetting(new android.content.ComponentName(this,"com.jj.musechat.Icon"+ic[0]),
+                    ic[0].equals(name)?android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED:android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            getSharedPreferences("notify",MODE_PRIVATE).edit().putString("iconName",name).apply();
+            toast("桌面图标已换成「"+label+"」，回桌面看看");
+        }catch(Exception e){toast("更换失败："+e.getMessage());}
+    }
+    protected void onActivityResult(int req,int res,Intent data){
+        super.onActivityResult(req,res,data);
+        if(req==77&&res==RESULT_OK&&data!=null&&data.getData()!=null){
+            try{
+                java.io.InputStream is=getContentResolver().openInputStream(data.getData());
+                android.graphics.Bitmap bmp=android.graphics.BitmapFactory.decodeStream(is);
+                int side=Math.min(bmp.getWidth(),bmp.getHeight());
+                bmp=android.graphics.Bitmap.createBitmap(bmp,(bmp.getWidth()-side)/2,(bmp.getHeight()-side)/2,side,side);
+                bmp=android.graphics.Bitmap.createScaledBitmap(bmp,192,192,true);
+                java.io.FileOutputStream fos=openFileOutput("custom_icon.png",MODE_PRIVATE);
+                bmp.compress(android.graphics.Bitmap.CompressFormat.PNG,100,fos);fos.close();
+                // Android 不允许任意文件直接当启动图标，用桌面快捷方式承载自定义图标
+                android.content.pm.ShortcutManager sm=(android.content.pm.ShortcutManager)getSystemService(SHORTCUT_SERVICE);
+                if(sm!=null&&sm.isRequestPinShortcutSupported()){
+                    android.content.pm.ShortcutInfo si=new android.content.pm.ShortcutInfo.Builder(this,"custom-icon")
+                        .setShortLabel("Muse隧道")
+                        .setIcon(android.graphics.drawable.Icon.createWithBitmap(bmp))
+                        .setIntent(new Intent(this,MainActivity.class).setAction(Intent.ACTION_MAIN))
+                        .build();
+                    sm.requestPinShortcut(si,null);
+                    toast("已生成自定义图标快捷方式，确认添加到桌面");
+                }else toast("自定义图标已保存，此桌面不支持添加快捷方式");
+            }catch(Exception e){toast("上传失败："+e.getMessage());}
+        }
+    }
     void build(){
         section("Tailscale");
         row("tailscale","Tailscale 登录","打开官方 Tailscale 应用登录连接",new Runnable(){public void run(){
@@ -255,6 +322,7 @@ public class SettingsActivity extends Activity {
         row("stellar","Stellar 权限","先在 Stellar 里启动服务，再点这里授权",new Runnable(){public void run(){requestManager("roro.stellar.manager","Stellar");}});
         section("关于本软件");
         row("about","Muse隧道 v"+appVersion(),"版本信息与软件说明，点查看",new Runnable(){public void run(){showAbout();}});
+        row("iconlib","图标库","自主更换桌面图标，或上传图片更换",new Runnable(){public void run(){iconLibrary();}});
         row("update","检查更新","主动检查更新，或开启自动检查更新",new Runnable(){public void run(){updateDialog();}});
         row("shelltest","实测 shell 执行","真跑一条 id 命令，显示 shell uid 才算通",new Runnable(){public void run(){shellTest();}});
     }
@@ -274,7 +342,7 @@ public class SettingsActivity extends Activity {
             if(key.equals("shizuku"))return ShizukuShell.binderAlive()&&ShizukuShell.granted();
             if(key.equals("stellar"))return ShizukuShell.binderAlive()&&ShizukuShell.granted();
             if(key.equals("shelltest"))return ShizukuShell.binderAlive()&&ShizukuShell.granted();
-            if(key.equals("commands")||key.equals("voiceengine")||key.equals("logs")||key.equals("about")||key.equals("update"))return true;
+            if(key.equals("commands")||key.equals("voiceengine")||key.equals("logs")||key.equals("about")||key.equals("update")||key.equals("iconlib"))return true;
             if(key.equals("contacts"))return contactCount()>0;
             if(key.equals("sound"))return getSharedPreferences("notify",MODE_PRIVATE).getBoolean("soundOn",true);
         }catch(Exception e){}
@@ -294,6 +362,7 @@ public class SettingsActivity extends Activity {
         if(key.equals("wireless"))return ok?"✓ 已开启":"✗ 未开启";
         if(key.equals("commands")||key.equals("logs"))return "查看";
         if(key.equals("about"))return "v"+appVersion();
+        if(key.equals("iconlib"))return "12 张预设+自定义";
         if(key.equals("update"))return getSharedPreferences("notify",MODE_PRIVATE).getBoolean("autoUpdate",false)?"✓ 自动检查":"手动检查";
         if(key.equals("voiceengine"))return "去授权";
         if(key.equals("contacts"))return "✓ "+contactCount()+" 人";
@@ -329,6 +398,7 @@ public class SettingsActivity extends Activity {
             if(key.equals("tailscale"))buttons.get(i).setText("打开");
             else if(key.equals("commands")||key.equals("logs")||key.equals("about"))buttons.get(i).setText("查看");
             else if(key.equals("update"))buttons.get(i).setText("检查");
+            else if(key.equals("iconlib"))buttons.get(i).setText("更换");
             else if(key.equals("voiceengine"))buttons.get(i).setText("去授权");
             else if(key.equals("contacts"))buttons.get(i).setText("导入更新");
             else if(key.equals("sound"))buttons.get(i).setText("设置");
