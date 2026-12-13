@@ -1,0 +1,128 @@
+package com.jj.musechat;
+
+import android.content.Context;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+
+// Local skill library (MVP1 local brain, JJ 2026-12-13): skills learned
+// from teaching/correction live only on the phone (filesDir/skills.json,
+// private). A skill = trigger words/aliases + slot description + steps
+// (natural-language commands re-dispatched locally) + lifecycle status
+// (draft/trial/active/retired) + success/failure counters. Recent
+// results keep the last 3 outcomes; 2 failures in the last 3 auto-
+// retire the skill so a stale/wrong skill stops firing.
+final class SkillStore {
+    static final String BUILTIN_EMOJI_ID = "builtin-random-emoji";
+
+    private SkillStore() { }
+
+    private static File file(Context ctx) { return new File(ctx.getFilesDir(), "skills.json"); }
+
+    static synchronized JSONArray load(Context ctx) {
+        JSONArray arr = new JSONArray();
+        try {
+            File f = file(ctx);
+            if (f.exists()) {
+                String txt = new String(Util.readBytes(new FileInputStream(f)), "UTF-8");
+                if (txt.trim().length() > 0) arr = new JSONArray(txt);
+            }
+        } catch (Exception e) { arr = new JSONArray(); }
+        if (findById(arr, BUILTIN_EMOJI_ID) == null) {
+            arr.put(builtinEmoji());
+            save(ctx, arr);
+        }
+        return arr;
+    }
+
+    static synchronized void save(Context ctx, JSONArray arr) {
+        try {
+            FileOutputStream fos = new FileOutputStream(file(ctx));
+            fos.write(arr.toString().getBytes("UTF-8"));
+            fos.close();
+        } catch (Exception e) { }
+    }
+
+    // Pre-taught skill: 随机表情 = in the WeChat emoji panel, tap one
+    // emoji at random and send it (recipient is the slot).
+    private static JSONObject builtinEmoji() {
+        JSONObject s = new JSONObject();
+        try {
+            s.put("id", BUILTIN_EMOJI_ID);
+            s.put("name", "随机表情");
+            JSONArray tr = new JSONArray();
+            tr.put("随机表情"); tr.put("随机表情包");
+            tr.put("送随机表情"); tr.put("发随机表情");
+            s.put("triggers", tr);
+            s.put("slots", "recipient（收件人）");
+            JSONArray steps = new JSONArray();
+            steps.put("wechat_emoji_panel");
+            s.put("steps", steps);
+            s.put("desc", "打开微信进聊天，点表情图标，在表情面板随机点一个表情发送");
+            s.put("status", "active");
+            s.put("builtin", true);
+            s.put("success", 0); s.put("fail", 0); s.put("recent", "");
+        } catch (Exception e) { }
+        return s;
+    }
+
+    static JSONObject findById(JSONArray arr, String id) {
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject s = arr.optJSONObject(i);
+            if (s != null && id.equals(s.optString("id"))) return s;
+        }
+        return null;
+    }
+
+    static JSONObject findByNameOrTrigger(JSONArray arr, String key) {
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject s = arr.optJSONObject(i);
+            if (s == null) continue;
+            if (key.equals(s.optString("name"))) return s;
+            JSONArray tr = s.optJSONArray("triggers");
+            if (tr != null) for (int j = 0; j < tr.length(); j++)
+                if (key.equals(tr.optString(j))) return s;
+        }
+        return null;
+    }
+
+    static String statusLabel(String status) {
+        if ("draft".equals(status)) return "草稿";
+        if ("trial".equals(status)) return "试用";
+        if ("active".equals(status)) return "已转正";
+        if ("retired".equals(status)) return "已停用";
+        return status;
+    }
+
+    // Record one execution outcome. Returns true when this outcome just
+    // auto-retired the skill (2 failures within the last 3 runs).
+    // Trial skills promote to active after 2 successes.
+    static synchronized boolean record(Context ctx, String id, boolean ok) {
+        JSONArray arr = load(ctx);
+        JSONObject s = findById(arr, id);
+        if (s == null) return false;
+        try {
+            if (ok) s.put("success", s.optInt("success") + 1);
+            else s.put("fail", s.optInt("fail") + 1);
+            String recent = s.optString("recent") + (ok ? "1" : "0");
+            if (recent.length() > 3) recent = recent.substring(recent.length() - 3);
+            s.put("recent", recent);
+            boolean justRetired = false;
+            int fails = 0;
+            for (int i = 0; i < recent.length(); i++) if (recent.charAt(i) == '0') fails++;
+            if (fails >= 2 && !"retired".equals(s.optString("status"))) {
+                s.put("status", "retired");
+                justRetired = true;
+            } else if (ok && "trial".equals(s.optString("status"))
+                    && s.optInt("success") >= 2) {
+                s.put("status", "active");
+            }
+            save(ctx, arr);
+            return justRetired;
+        } catch (Exception e) { return false; }
+    }
+}

@@ -487,10 +487,10 @@ public class MainActivity extends Activity {
         if (g.matches("点分享|分享")) { steps.add(st("clickdesc", "分享", "分享")); return true; }
         if (g.equals("发送")) { steps.add(st("clicktext", "发送", "发送")); return true; }
         if (g.matches("返回|后退")) { steps.add(st("key", "KEYCODE_BACK", "返回")); return true; }
-        if (g.matches("主页|回桌面|回到桌面")) { steps.add(st("key", "KEYCODE_HOME", "主页")); return true; }
+        if (g.matches("主页|回桌面|回到桌面|回到主页|返回桌面")) { steps.add(st("key", "KEYCODE_HOME", "主页")); return true; }
         if (g.matches("最近任务|多任务")) { steps.add(st("key", "KEYCODE_APP_SWITCH", "最近任务")); return true; }
-        if (g.matches("截屏|截图")) { steps.add(st("key", "KEYCODE_SYSRQ", "截屏")); return true; }
-        if (g.matches("锁屏")) { steps.add(st("key", "KEYCODE_POWER", "锁屏")); return true; }
+        if (g.matches("截屏|截图|截个屏|截张图")) { steps.add(st("key", "KEYCODE_SYSRQ", "截屏")); return true; }
+        if (g.matches("锁屏|锁上屏幕|息屏")) { steps.add(st("key", "KEYCODE_POWER", "锁屏")); return true; }
         if (g.matches("亮屏|唤醒")) { steps.add(st("key", "KEYCODE_WAKEUP", "亮屏")); return true; }
         if (g.matches("通知栏|下拉通知")) { steps.add(st("shell", "cmd statusbar expand-notifications", "通知栏")); return true; }
         if (g.matches("收起通知|关闭通知栏")) { steps.add(st("shell", "cmd statusbar collapse", "收起通知")); return true; }
@@ -499,8 +499,8 @@ public class MainActivity extends Activity {
         if (g.matches("播放音乐|放歌")) { steps.add(st("key", "KEYCODE_MEDIA_PLAY", "播放音乐")); return true; }
         if (g.matches("亮度调高|调高亮度")) { steps.add(st("shell", "b=$(settings get system screen_brightness); settings put system screen_brightness $((b+40>255?255:b+40))", "亮度调高")); return true; }
         if (g.matches("亮度调低|调低亮度")) { steps.add(st("shell", "b=$(settings get system screen_brightness); settings put system screen_brightness $((b-40<10?10:b-40))", "亮度调低")); return true; }
-        if (g.matches("打开WiFi|打开wifi|打开WIFI|开WiFi")) { steps.add(st("shell", "svc wifi enable", "打开WiFi")); return true; }
-        if (g.matches("关闭WiFi|关闭wifi|关闭WIFI|关WiFi")) { steps.add(st("shell", "svc wifi disable", "关闭WiFi")); return true; }
+        if (g.matches("打开WiFi|打开wifi|打开WIFI|开WiFi|把WiFi打开|把wifi打开")) { steps.add(st("shell", "svc wifi enable", "打开WiFi")); return true; }
+        if (g.matches("关闭WiFi|关闭wifi|关闭WIFI|关WiFi|把WiFi关掉|关掉WiFi|关掉wifi")) { steps.add(st("shell", "svc wifi disable", "关闭WiFi")); return true; }
         if (g.matches("打开蓝牙|开蓝牙")) { steps.add(st("shell", "svc bluetooth enable", "打开蓝牙")); return true; }
         if (g.matches("关闭蓝牙|关蓝牙")) { steps.add(st("shell", "svc bluetooth disable", "关闭蓝牙")); return true; }
         if (g.matches("锁定方向|方向锁定")) { steps.add(st("shell", "settings put system accelerometer_rotation 0", "锁定方向")); return true; }
@@ -508,11 +508,11 @@ public class MainActivity extends Activity {
         if (g.matches("播放|暂停")) { steps.add(st("key", "KEYCODE_MEDIA_PLAY_PAUSE", "播放/暂停")); return true; }
         if (g.matches("下一首|下首")) { steps.add(st("key", "KEYCODE_MEDIA_NEXT", "下一首")); return true; }
         if (g.matches("上一首|上首")) { steps.add(st("key", "KEYCODE_MEDIA_PREVIOUS", "上一首")); return true; }
-        if (g.matches("音量加|加大音量")) { steps.add(st("key", "KEYCODE_VOLUME_UP", "音量加")); return true; }
-        if (g.matches("音量减|减小音量")) { steps.add(st("key", "KEYCODE_VOLUME_DOWN", "音量减")); return true; }
+        if (g.matches("音量加|加大音量|音量调高|调高音量|声音大一点")) { steps.add(st("key", "KEYCODE_VOLUME_UP", "音量加")); return true; }
+        if (g.matches("音量减|减小音量|音量调低|调低音量|声音小一点")) { steps.add(st("key", "KEYCODE_VOLUME_DOWN", "音量减")); return true; }
         if (g.matches("静音")) { steps.add(st("key", "KEYCODE_VOLUME_MUTE", "静音")); return true; }
-        if (g.matches("打开手电筒|手电筒开")) { steps.add(st("torch", "1", "手电筒开")); return true; }
-        if (g.matches("关闭手电筒|手电筒关")) { steps.add(st("torch", "0", "手电筒关")); return true; }
+        if (g.matches("打开手电筒|手电筒开|开手电|打开手电")) { steps.add(st("torch", "1", "手电筒开")); return true; }
+        if (g.matches("关闭手电筒|手电筒关|关手电|关闭手电")) { steps.add(st("torch", "0", "手电筒关")); return true; }
         if (g.matches("上滑|往上滑|向上滑")) { steps.add(st("swipe", "up", "上滑")); return true; }
         if (g.matches("下滑|往下滑|向下滑")) { steps.add(st("swipe", "down", "下滑")); return true; }
         if (g.matches("左滑|往左滑")) { steps.add(st("swipe", "left", "左滑")); return true; }
@@ -555,12 +555,25 @@ public class MainActivity extends Activity {
     boolean tryLocalCommand(String text) {
         java.util.List<String[]> steps = parseLocalPlan(text);
         if (steps == null) return false;
+        // A lone 打开/启动/运行X goes to the virtual screen by default
+        // (no prefix needed); multi-step plans stay local main-screen.
+        if (steps.size() == 1 && "openname".equals(steps.get(0)[0])) return false;
         jjBubble(text.trim());
         final java.util.List<String[]> plan = steps;
         new Thread(new Runnable() { public void run() { runLocalPlan(plan); } }).start();
         return true;
     }
-    void runLocalPlan(java.util.List<String[]> steps) {
+    void runLocalPlan(java.util.List<String[]> steps) { runLocalPlan(steps, null); }
+    void runLocalPlan(java.util.List<String[]> steps, final String skillId) {
+        final String f = runLocalPlanSync(steps);
+        if (skillId != null) {
+            final boolean retired = SkillStore.record(MainActivity.this, skillId, f == null);
+            if (retired) ui.post(new Runnable() { public void run() {
+                museBubble("技能最近 3 次失败 2 次，已自动停用。修好后说「启用技能」加技能名可恢复。");
+            } });
+        }
+    }
+    String runLocalPlanSync(java.util.List<String[]> steps) {
         final long start = System.currentTimeMillis();
         String fail = null;
         StringBuilder planLog = new StringBuilder("本地计划：");
@@ -613,6 +626,11 @@ public class MainActivity extends Activity {
                 else if ("wechatsend".equals(type)) {
                     String[] wc = arg.split("\t", 2);
                     String err = wechatSendShell(wc[0], wc.length > 1 ? wc[1] : "");
+                    postWxLog();
+                    if (err != null) { fail = err; break; }
+                }
+                else if ("wechatemoji".equals(type)) {
+                    String err = wechatEmojiShell(arg);
                     postWxLog();
                     if (err != null) { fail = err; break; }
                 }
@@ -677,6 +695,7 @@ public class MainActivity extends Activity {
         ui.post(new Runnable() { public void run() {
             toast(f == null ? "本地执行完成（" + ms + "ms）" : "本地执行停在：" + f);
         } });
+        return f;
     }
     int[] shellScreenSize() {
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
@@ -696,14 +715,15 @@ public class MainActivity extends Activity {
     }
     // Find the green 发送 button by pixels from a system screencap.
     // Returns {cx, cy, minX, minY, maxX, maxY, count} or null.
-    int[] findGreenSendButton(int w, int h) {
+    int[] findGreenSendButton(int w, int h) { return findGreenSendButton(w, h, 0.92); }
+    int[] findGreenSendButton(int w, int h, double yFrom) {
         try {
             shellOut("screencap -p /sdcard/muse_wx.png");
             android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeFile("/sdcard/muse_wx.png");
             if (bmp == null) return null;
             int bw = bmp.getWidth(), bh = bmp.getHeight();
             int minX = bw, minY = bh, maxX = -1, maxY = -1, count = 0;
-            for (int y = (int) (bh * 0.92); y < bh; y++) {
+            for (int y = (int) (bh * yFrom); y < bh; y++) {
                 for (int x = (int) (bw * 0.82); x < bw; x++) {
                     int px = bmp.getPixel(x, y);
                     int r = android.graphics.Color.red(px);
@@ -926,6 +946,51 @@ public class MainActivity extends Activity {
             return null;
         }
         return "未知微信动作 " + action;
+    }
+    // Random emoji (builtin skill): open the chat, tap the emoji icon,
+    // tap one cell at random in the emoji panel, then tap 发送.
+    // Panel coordinates are ESTIMATES pending on-phone calibration
+    // (待校准): override via private wechat_coords.txt keys emoji_icon /
+    // emoji_cell_tl. Grid step 0.117 x 0.070, 8 cols x 3 rows.
+    String wechatEmojiShell(String who) throws Exception {
+        if (shellOut("echo ok") == null) return "随机表情（Shizuku/Stellar 未连接或未授权）";
+        int[] wh = shellScreenSize();
+        int w = wh[0], h = wh[1];
+        java.util.Map<String, double[]> script = loadCoordScript();
+        wxLog = new StringBuilder();
+        wxlog("start emoji who=" + who + " screen=" + w + "x" + h);
+        String prevIme = shellOut("settings get secure default_input_method");
+        shellOut("ime enable com.android.adbkeyboard/.AdbIME");
+        shellOut("ime set com.android.adbkeyboard/.AdbIME");
+        Thread.sleep(300);
+        wechatOpenChat(who, w, h, script);
+        restoreIme(prevIme);
+        tapCoord(script, w, h, "emoji_icon", 0.830, 0.966, 900);
+        double[] tl = script.get("emoji_cell_tl");
+        double tlx = tl != null ? tl[0] : 0.090;
+        double tly = tl != null ? tl[1] : 0.735;
+        int col = (int) (Math.random() * 8);
+        int row = (int) (Math.random() * 3);
+        int ex = (int) (w * (tlx + col * 0.117));
+        int ey = (int) (h * (tly + row * 0.070));
+        wxlog("tap random emoji cell col=" + col + " row=" + row + " " + ex + "," + ey);
+        shellOut("input tap " + ex + " " + ey);
+        Thread.sleep(700);
+        int[] btn = findGreenSendButton(w, h, 0.80);
+        int sx, sy;
+        if (btn != null) {
+            sx = btn[0]; sy = btn[1];
+            wxlog("emoji sendBtn pixels centre=" + sx + "," + sy);
+        } else {
+            sx = (int) (w * 0.912); sy = (int) (h * 0.948);
+            wxlog("emoji sendBtn pixels not found, fallback centre=" + sx + "," + sy);
+        }
+        shellOut("input swipe " + sx + " " + sy + " " + sx + " " + sy + " 120");
+        Thread.sleep(700);
+        int[] btnAfter = findGreenSendButton(w, h, 0.80);
+        wxlog("after emoji send greenBtn=" + (btnAfter == null ? "gone(input cleared)" : "still-present"));
+        wxlog("after emoji act=" + shellOut("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -2"));
+        return btnAfter == null ? null : "随机表情发送未确认（发送按钮还在，坐标待校准）";
     }
     String wechatSendShell(String who, String content) throws Exception {
         if (shellOut("echo ok") == null) return "微信发送（Shizuku/Stellar 未连接或未授权）";
@@ -1193,6 +1258,10 @@ public class MainActivity extends Activity {
         return c;
     }
     void askWechatConfirm(String whoRaw, String contentRaw) {
+        if (contentRaw != null && contentRaw.trim().matches("(?:一个|个)?随机表情包?")) {
+            askEmojiConfirm(whoRaw);
+            return;
+        }
         final String content = normalizeWechatContent(contentRaw);
         java.util.List<String[]> matches = resolveWho(whoRaw);
         pendingKind = "wechat"; pendingContent = content;
@@ -1233,6 +1302,31 @@ public class MainActivity extends Activity {
             })
             .show();
     }
+    // Builtin 随机表情 skill entry: confirm dialog first, then the
+    // emoji-panel flow on the main screen (WeChat send rule unchanged).
+    void askEmojiConfirm(String whoRaw) {
+        java.util.List<String[]> matches = resolveWho(whoRaw);
+        pendingKind = "emoji";
+        pendingContent = "随机表情（微信表情面板随机点一个发送）";
+        if (matches.size() > 1) {
+            pendingMatches = matches; pendingWho = null;
+            StringBuilder sb = new StringBuilder("本地索引里「" + whoRaw + "」对上 " + matches.size() + " 个，发给哪个？回序号：\n");
+            for (int i = 0; i < matches.size(); i++) sb.append(i + 1).append(". ").append(contactDesc(matches.get(i))).append("\n");
+            museBubble(sb.toString().trim());
+            return;
+        }
+        pendingMatches = null;
+        if (matches.size() == 1) {
+            String[] c = matches.get(0);
+            pendingWho = c[0]; pendingSearch = searchTermOf(c); pendingConfirm = true;
+            museBubble("本地索引对上：" + contactDesc(c) + "。准备用微信发送随机表情。");
+            showWechatConfirmDialog(contactDesc(c), pendingContent);
+        } else {
+            pendingWho = whoRaw; pendingSearch = whoRaw; pendingConfirm = true;
+            museBubble("本地索引里没找到「" + whoRaw + "」，仍可按这个名字/微信号/手机号去微信搜索发送随机表情。");
+            showWechatConfirmDialog(whoRaw + "（索引外）", pendingContent);
+        }
+    }
     void askWechatAction(String whoRaw, String action, String amount) {
         java.util.List<String[]> matches = resolveWho(whoRaw);
         String whoDesc = whoRaw, search = whoRaw;
@@ -1261,9 +1355,17 @@ public class MainActivity extends Activity {
     void executePendingWechat() {
         String who = pendingSearch != null ? pendingSearch : pendingWho;
         String content = pendingContent;
+        String kind = pendingKind;
         pendingConfirm = false; pendingKind = null; pendingWho = null; pendingContent = null; pendingSearch = null;
         if (who == null || content == null) return;
-        java.util.List<String[]> steps = new java.util.ArrayList<String[]>();
+        final java.util.List<String[]> steps = new java.util.ArrayList<String[]>();
+        if ("emoji".equals(kind)) {
+            steps.add(st("wechatemoji", who, "随机表情"));
+            new Thread(new Runnable() { public void run() {
+                runLocalPlan(steps, SkillStore.BUILTIN_EMOJI_ID);
+            } }).start();
+            return;
+        }
         steps.add(st("wechatsend", who + "\t" + content, "微信发送"));
         new Thread(new Runnable() { public void run() { runLocalPlan(steps); } }).start();
     }
@@ -1289,7 +1391,7 @@ public class MainActivity extends Activity {
     }
     boolean tryClarify(String text) {
         String t = text.trim();
-        if (pendingMatches != null && "wechat".equals(pendingKind)) {
+        if (pendingMatches != null && ("wechat".equals(pendingKind) || "emoji".equals(pendingKind))) {
             jjBubble(t);
             String[] picked = null;
             try {
@@ -1352,6 +1454,11 @@ public class MainActivity extends Activity {
             museBubble("把微信联系人详细资料页截图发到这里（点左下角 + 选图片），并说明别名，比如「这是我媳妇」。我识别备注/昵称/微信号/手机号后，自动加入本地索引，不用手动填。");
             return true;
         }
+        // 随机表情 builtin skill (emoji panel, confirm first)
+        java.util.regex.Matcher em = java.util.regex.Pattern.compile("^(?:打开微信)?给(.+?)(?:送|发)(?:一个|个)?随机表情包?$").matcher(t);
+        if (em.matches()) { jjBubble(t); askEmojiConfirm(em.group(1).trim()); return true; }
+        em = java.util.regex.Pattern.compile("^(?:发|送)(?:一个|个)?随机表情包?给(.+)$").matcher(t);
+        if (em.matches()) { jjBubble(t); askEmojiConfirm(em.group(1).trim()); return true; }
         // 微信视频/语音通话、红包 (local, system shell, no server)
         java.util.regex.Matcher am = java.util.regex.Pattern.compile("^(?:微信)?给(.+?)(?:打)?(视频电话|视频通话|语音电话|语音通话)$").matcher(t);
         if (am.matches()) { askWechatAction(am.group(1).trim(), am.group(2).startsWith("视频") ? "video" : "voice", ""); return true; }
@@ -1432,12 +1539,395 @@ public class MainActivity extends Activity {
             return true;
         }
         if (t.matches("打开|启动|运行")) { jjBubble(t); museBubble("打开什么应用？比如「打开微信」。"); return true; }
+        if (t.matches("(?:打开|启动|运行)(?:什么|哪个).*")) { jjBubble(t); museBubble("打开什么应用？比如「打开微信」。"); return true; }
         if (t.matches("打电话|拨打电话")) { jjBubble(t); museBubble("打给谁？把号码发我，比如「拨打 13800000000」。"); return true; }
         return false;
     }
+    // ---- MVP1 local brain: skill library + teach/learn loop ----
+    // Routing (JJ 2026-12-13): tryClarify (WeChat/call/red-packet main
+    // screen) -> skill library -> local commands -> virtual screen
+    // (natural phrasing, no prefix) -> cloud Muse. Questions/chat are
+    // never intercepted.
+    boolean isQuestion(String t) {
+        return t.contains("什么") || t.contains("怎么") || t.contains("为什么")
+                || t.contains("谁") || t.contains("哪里") || t.contains("哪个")
+                || t.endsWith("吗") || t.endsWith("？") || t.endsWith("?")
+                || t.endsWith("呢");
+    }
+    // App name from a natural launch phrase, or null. Prefixes are
+    // optional: 打开X / 帮我打开X / 把X打开 / 副屏打开X all launch on
+    // the virtual screen by default.
+    String launchAppOf(String t) {
+        String s = t.trim().replaceFirst("^(?:用副屏|副屏|后台|帮我|请|麻烦)", "");
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^(?:打开|启动|运行|开启)(.+)$").matcher(s);
+        String app = null;
+        if (m.matches()) app = m.group(1).trim();
+        if (app == null) {
+            m = java.util.regex.Pattern.compile("^把(.+?)打开$").matcher(s);
+            if (m.matches()) app = m.group(1).trim();
+        }
+        if (app == null || app.length() == 0 || app.length() > 16) return null;
+        if (app.contains("的") || app.contains("了") || app.contains("吧")
+                || app.contains("啊") || app.contains("并") || app.contains("然后")
+                || app.contains("，") || app.contains(",") || isQuestion(app)) return null;
+        return app;
+    }
+    boolean trySkill(String text) {
+        String t = text.trim().replaceAll("[。！!]+$", "");
+        if (t.length() == 0 || t.length() > 200) return false;
+        if (t.matches("我的技能|技能列表|查看技能|有哪些技能")) {
+            jjBubble(t); listSkills(); return true;
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^(删除|停用|启用)技能(.+)$").matcher(t);
+        if (m.matches()) { jjBubble(t); askSkillManage(m.group(1), m.group(2).trim()); return true; }
+        String[] taught = parseTeach(t);
+        if (taught != null) { jjBubble(t); askTeachConfirm(taught[0], taught[1], taught[2]); return true; }
+        if (isQuestion(t)) return false;
+        JSONArray arr = SkillStore.load(this);
+        JSONObject best = null; String bestSlot = ""; int bestLen = -1;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject sk = arr.optJSONObject(i);
+            if (sk == null) continue;
+            JSONArray trs = sk.optJSONArray("triggers");
+            if (trs == null) continue;
+            for (int j = 0; j < trs.length(); j++) {
+                String tr = trs.optString(j);
+                if (tr.length() < 2 || tr.length() <= bestLen) continue;
+                String slot = null;
+                if (t.equals(tr) || t.matches("(?:帮我|请|麻烦)?" + java.util.regex.Pattern.quote(tr) + "(?:一下|吧|啊)?"))
+                    slot = "";
+                else if (t.startsWith(tr)) {
+                    String rest = t.substring(tr.length()).trim()
+                            .replaceFirst("^(?:一下|吧|啊|，|,|：|:)", "").trim();
+                    if (rest.length() > 0 && rest.length() <= 30) slot = rest;
+                }
+                if (slot != null) { best = sk; bestSlot = slot; bestLen = tr.length(); }
+            }
+        }
+        if (best == null) return false;
+        jjBubble(t);
+        if ("retired".equals(best.optString("status"))) {
+            museBubble("技能「" + best.optString("name") + "」已停用（失败太多或手动停用）。说「启用技能"
+                    + best.optString("name") + "」可恢复，或重新教我。");
+            return true;
+        }
+        executeSkill(best, bestSlot);
+        return true;
+    }
+    void listSkills() {
+        JSONArray arr = SkillStore.load(this);
+        StringBuilder sb = new StringBuilder("我的技能（" + arr.length() + " 个）：\n");
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject sk = arr.optJSONObject(i);
+            if (sk == null) continue;
+            sb.append(i + 1).append(". ").append(sk.optString("name"))
+              .append(" [").append(SkillStore.statusLabel(sk.optString("status"))).append("]")
+              .append(" 成功").append(sk.optInt("success"))
+              .append(" 失败").append(sk.optInt("fail"));
+            String desc = sk.optString("desc");
+            if (desc.length() > 0) sb.append("\n   ").append(desc);
+            if (i < arr.length() - 1) sb.append("\n");
+        }
+        sb.append("\n教新技能：记住：触发词就是第一步，然后第二步。删除：删除技能+名字。");
+        museBubble(sb.toString());
+    }
+    void askSkillManage(final String op, final String name) {
+        JSONArray arr = SkillStore.load(this);
+        final JSONObject sk = SkillStore.findByNameOrTrigger(arr, name);
+        if (sk == null) { museBubble("没找到技能「" + name + "」。说「我的技能」看列表。"); return; }
+        final String skillName = sk.optString("name");
+        String msg = "删除".equals(op) && sk.optBoolean("builtin")
+                ? "「" + skillName + "」是预置技能，删除会改为停用。确认？"
+                : "确认" + op + "技能「" + skillName + "」？";
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(op + "技能").setMessage(msg)
+            .setPositiveButton("确认", new android.content.DialogInterface.OnClickListener() {
+                public void onClick(android.content.DialogInterface d, int w) {
+                    JSONArray a = SkillStore.load(MainActivity.this);
+                    JSONObject s2 = SkillStore.findById(a, sk.optString("id"));
+                    if (s2 == null) return;
+                    try {
+                        if ("删除".equals(op) && !s2.optBoolean("builtin")) {
+                            JSONArray kept = new JSONArray();
+                            for (int i = 0; i < a.length(); i++) {
+                                JSONObject o = a.optJSONObject(i);
+                                if (o != null && !sk.optString("id").equals(o.optString("id"))) kept.put(o);
+                            }
+                            SkillStore.save(MainActivity.this, kept);
+                        } else {
+                            s2.put("status", "启用".equals(op) ? "trial" : "retired");
+                            if ("启用".equals(op)) s2.put("recent", "");
+                            SkillStore.save(MainActivity.this, a);
+                        }
+                    } catch (Exception e) { }
+                    museBubble("好，技能「" + skillName + "」已" + op + "。");
+                }
+            })
+            .setNegativeButton("取消", null).show();
+    }
+    // Teaching capture: 记住：X就是Y / 教你：X，Y / 以后我说X，你就Y /
+    // correction 不对，X应该是Y. Returns {trigger, body, kind} or null.
+    String[] parseTeach(String t) {
+        String[][] pats = {
+            {"^(?:记住|记一下|学习)[：:]?\\s*(.+?)就是(.+)$", "示教"},
+            {"^以后我说(.+?)[，,]你就(.+)$", "示教"},
+            {"^以后(.+?)就是(.+)$", "示教"},
+            {"^(?:不对|错了|纠正)[，,：:]?\\s*(.+?)(?:应该是|是)(.+)$", "纠正"},
+            {"^教你[：:]?\\s*(.+?)[：:，,](.+)$", "示教"},
+            {"^记住[：:]?\\s*(.+?)是(.+)$", "示教"},
+        };
+        for (String[] p : pats) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(p[0]).matcher(t);
+            if (m.matches()) {
+                String trigger = m.group(1).trim();
+                String body = m.group(2).trim();
+                if (trigger.length() >= 1 && trigger.length() <= 20 && body.length() >= 2)
+                    return new String[]{trigger, body, p[1]};
+            }
+        }
+        return null;
+    }
+    java.util.List<String> splitTeachSteps(String body) {
+        java.util.List<String> steps = new java.util.ArrayList<String>();
+        for (String seg : body.split("然后|接着|之后|；|;|，|,")) {
+            String g = seg.trim().replaceFirst("^(?:先|再)", "").trim();
+            if (g.length() > 0) steps.add(g);
+        }
+        return steps;
+    }
+    // WeChat step inside a taught skill: {kind, who, extra} or null.
+    // kind: emoji/send/video/voice/redpacket. Always confirm-gated.
+    String[] wechatStepKind(String step) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^(?:打开微信)?给(.+?)(?:送|发)(?:一个|个)?随机表情包?$").matcher(step);
+        if (m.matches()) return new String[]{"emoji", m.group(1).trim(), ""};
+        m = java.util.regex.Pattern.compile("^(?:微信)?给(.+?)(?:打)?(视频电话|视频通话|语音电话|语音通话)$").matcher(step);
+        if (m.matches()) return new String[]{m.group(2).startsWith("视频") ? "video" : "voice", m.group(1).trim(), ""};
+        m = java.util.regex.Pattern.compile("^(?:微信)?给(.+?)发红包\\s*(\\d+(?:\\.\\d{1,2})?)\\s*元$").matcher(step);
+        if (m.matches()) return new String[]{"redpacket", m.group(1).trim(), m.group(2)};
+        m = java.util.regex.Pattern.compile("^(?:用微信)?给(.+?)发(?:微信)?(?:消息)?[：:]?(.+)$").matcher(step);
+        if (m.matches() && !m.group(2).trim().matches("红包.*"))
+            return new String[]{"send", m.group(1).trim(), m.group(2).trim()};
+        return null;
+    }
+    boolean dispatchableStep(String step) {
+        return wechatStepKind(step) != null || launchAppOf(step) != null
+                || step.matches("^(?:副屏|后台)执行.+")
+                || parseLocalPlan(step) != null;
+    }
+    void askTeachConfirm(final String trigger, final String body, final String kind) {
+        final boolean aliasEmoji = (body.contains("随机表情") || trigger.contains("随机表情"))
+                && (body.contains("表情面板") || body.contains("随机点") || body.contains("微信表情"));
+        final java.util.List<String> steps = splitTeachSteps(body);
+        boolean executable = !steps.isEmpty();
+        if (executable) for (String stp : steps)
+            if (!dispatchableStep(stp.replace("{参数}", "测试").replace("{slot}", "测试"))) executable = false;
+        final boolean fExec = executable;
+        StringBuilder msg = new StringBuilder();
+        msg.append("触发词：「").append(trigger).append("」\n");
+        if (aliasEmoji) msg.append("做法：同预置技能「随机表情」（微信表情面板随机点一个发送），「")
+                .append(trigger).append("」存为它的别名。");
+        else if (fExec) {
+            msg.append("步骤（试用期，成功 2 次转正）：");
+            for (int i = 0; i < steps.size(); i++)
+                msg.append("\n").append(i + 1).append(". ").append(steps.get(i));
+        } else msg.append("我还拆不出可执行步骤，先存为草稿笔记：").append(body)
+                .append("\n想让我自动执行，教法比如：记住：").append(trigger).append("就是打开抖音，然后点签到");
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(kind + "学习：记住这个技能？").setMessage(msg.toString())
+            .setPositiveButton("确认保存", new android.content.DialogInterface.OnClickListener() {
+                public void onClick(android.content.DialogInterface d, int w) {
+                    saveTaughtSkill(trigger, body, steps, fExec, aliasEmoji);
+                }
+            })
+            .setNegativeButton("取消", new android.content.DialogInterface.OnClickListener() {
+                public void onClick(android.content.DialogInterface d, int w) {
+                    museBubble("好，没保存。");
+                }
+            }).show();
+    }
+    void saveTaughtSkill(String trigger, String body, java.util.List<String> steps,
+                         boolean executable, boolean aliasEmoji) {
+        JSONArray arr = SkillStore.load(this);
+        try {
+            if (aliasEmoji) {
+                JSONObject b = SkillStore.findById(arr, SkillStore.BUILTIN_EMOJI_ID);
+                JSONArray trs = b.optJSONArray("triggers");
+                boolean has = false;
+                for (int i = 0; i < trs.length(); i++) if (trigger.equals(trs.optString(i))) has = true;
+                if (!has) trs.put(trigger);
+                b.put("triggers", trs);
+                if ("retired".equals(b.optString("status"))) { b.put("status", "active"); b.put("recent", ""); }
+                SkillStore.save(this, arr);
+                museBubble("记住了：「" + trigger + "」就是随机表情。下次说「给媳妇发" + trigger + "」或「" + trigger + "给媳妇」我直接执行。");
+                return;
+            }
+            JSONObject sk = SkillStore.findByNameOrTrigger(arr, trigger);
+            if (sk == null) {
+                sk = new JSONObject();
+                sk.put("id", "skill-" + Long.toString(System.currentTimeMillis(), 36));
+                sk.put("name", trigger);
+                JSONArray trs = new JSONArray(); trs.put(trigger);
+                sk.put("triggers", trs);
+                sk.put("builtin", false);
+                sk.put("success", 0); sk.put("fail", 0);
+                arr.put(sk);
+            }
+            JSONArray sa = new JSONArray();
+            if (executable) for (String stp : steps) sa.put(stp);
+            sk.put("steps", sa);
+            sk.put("desc", body);
+            sk.put("slots", body.contains("{参数}") || body.contains("{slot}") ? "参数" : "");
+            sk.put("status", executable ? "trial" : "draft");
+            sk.put("recent", "");
+            SkillStore.save(this, arr);
+            museBubble(executable
+                    ? "记住了（试用期）：说「" + trigger + "」我按步骤执行，成功 2 次转正；近 3 次失败 2 次自动停用。"
+                    : "记住了（草稿笔记）：说「" + trigger + "」我会复述做法；教我步骤后可自动执行。");
+        } catch (Exception e) {
+            museBubble("保存技能失败：" + e.getMessage());
+        }
+    }
+    void executeSkill(final JSONObject skill, final String slot) {
+        final String id = skill.optString("id");
+        final String name = skill.optString("name");
+        if (SkillStore.BUILTIN_EMOJI_ID.equals(id)) {
+            String who = slot == null ? "" : slot.replaceFirst("^(?:给|送给|发给)", "").trim();
+            if (who.length() == 0) {
+                museBubble("发给谁？比如「给媳妇发随机表情」。");
+                return;
+            }
+            askEmojiConfirm(who);
+            return;
+        }
+        JSONArray sa = skill.optJSONArray("steps");
+        if ("draft".equals(skill.optString("status")) || sa == null || sa.length() == 0) {
+            museBubble("我记的「" + name + "」：" + skill.optString("desc")
+                    + "\n（草稿，还不会自动执行。教我步骤：记住：" + name + "就是第一步，然后第二步）");
+            return;
+        }
+        final java.util.List<String> steps = new java.util.ArrayList<String>();
+        for (int i = 0; i < sa.length(); i++) steps.add(sa.optString(i));
+        appendOpLog("技能执行：" + name + " slot=" + slot);
+        new Thread(new Runnable() { public void run() {
+            String fail = null;
+            boolean dispatchedConfirm = false;
+            for (String raw : steps) {
+                String step = raw.replace("{参数}", slot == null ? "" : slot)
+                                 .replace("{slot}", slot == null ? "" : slot).trim();
+                if (VScreenClient.isPayment(step) && !step.contains("红包")) {
+                    fail = "支付/转账步骤不自动执行，请在主屏手动确认";
+                    break;
+                }
+                final String[] wk = wechatStepKind(step);
+                if (wk != null) {
+                    ui.post(new Runnable() { public void run() {
+                        if ("emoji".equals(wk[0])) askEmojiConfirm(wk[1]);
+                        else if ("send".equals(wk[0])) askWechatConfirm(wk[1], wk[2]);
+                        else askWechatAction(wk[1], wk[0], wk[2]);
+                    } });
+                    dispatchedConfirm = true;
+                    break;
+                }
+                java.util.regex.Matcher am = java.util.regex.Pattern
+                        .compile("^(?:副屏|后台)执行(.+)$").matcher(step);
+                String app = launchAppOf(step);
+                if (am.matches()) {
+                    VScreenClient.Result r = VScreenClient.run(MainActivity.this, "act " + am.group(1).trim());
+                    if (!r.ok) { fail = r.summary(); break; }
+                } else if (app != null && parseLocalPlan(step) != null
+                        && parseLocalPlan(step).size() == 1) {
+                    VScreenClient.Result r = VScreenClient.run(MainActivity.this, "launch " + app);
+                    if (!r.ok) {
+                        if ("NOT_CONFIGURED".equals(r.code) || "OFFLINE".equals(r.code)) {
+                            String f = runLocalPlanSync(plan1("openname", app, "打开" + app));
+                            if (f != null) { fail = f; break; }
+                        } else { fail = r.summary(); break; }
+                    }
+                } else {
+                    java.util.List<String[]> plan = parseLocalPlan(step);
+                    if (plan == null) { fail = "步骤认不出：" + step; break; }
+                    String f = runLocalPlanSync(plan);
+                    if (f != null) { fail = f; break; }
+                }
+            }
+            if (dispatchedConfirm) {
+                ui.post(new Runnable() { public void run() {
+                    museBubble("技能「" + name + "」已弹出确认，确认后执行（本次不计成功/失败）。");
+                } });
+                return;
+            }
+            final String fFail = fail;
+            final boolean retired = SkillStore.record(MainActivity.this, id, fFail == null);
+            appendOpLog("技能结果：" + name + " " + (fFail == null ? "成功" : "失败 " + fFail));
+            ui.post(new Runnable() { public void run() {
+                museBubble(fFail == null ? "技能「" + name + "」执行完成。"
+                        : "技能「" + name + "」停在：" + fFail);
+                if (retired) museBubble("技能「" + name + "」近 3 次失败 2 次，已自动停用。说「启用技能" + name + "」可恢复。");
+            } });
+        } }).start();
+    }
+    // Natural virtual-screen execution, no prefix required: 打开X /
+    // 启动X / 运行X run in the background virtual screen by default.
+    // Explicit 副屏执行…/用副屏… still work. Calls stay main-screen,
+    // payment/transfer/red-packet never go to the virtual screen.
+    boolean tryVScreenLocal(String text) {
+        String t = text.trim().replaceAll("[。！!]+$", "");
+        if (t.length() == 0 || t.length() > 200) return false;
+        if (isQuestion(t)) return false;
+        String cmd = null, app = null;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^(?:副屏|后台)执行(.+)$").matcher(t);
+        if (m.matches()) cmd = "act " + m.group(1).trim();
+        if (cmd == null) {
+            m = java.util.regex.Pattern.compile("^用副屏(.+)$").matcher(t);
+            if (m.matches()) {
+                String rest = m.group(1).trim();
+                app = launchAppOf(rest);
+                cmd = app != null ? "launch " + app : "act " + rest;
+            }
+        }
+        if (cmd == null) {
+            app = launchAppOf(t);
+            if (app != null) cmd = "launch " + app;
+        }
+        if (cmd == null || cmd.endsWith("launch ") || cmd.endsWith("act ")) return false;
+        if (VScreenClient.isCall(t) || VScreenClient.isPayment(t)) {
+            String stripped = t.replaceFirst("^(?:用副屏|副屏|后台)", "");
+            if (tryClarify(stripped)) return true;
+            jjBubble(t);
+            museBubble("通话只在主屏操作、支付/转账/红包不走副屏。直接说比如「给媳妇打视频电话」或「给媳妇发红包20元」，我走主屏确认流程。");
+            return true;
+        }
+        jjBubble(t);
+        appendOpLog("本地副屏指令：" + cmd);
+        final String fcmd = cmd;
+        final String fapp = app;
+        new Thread(new Runnable() { public void run() {
+            final VScreenClient.Result r = VScreenClient.run(MainActivity.this, fcmd);
+            appendOpLog("本地副屏结果：" + r.summary().replace("\n", " "));
+            if (!r.ok && fapp != null
+                    && ("NOT_CONFIGURED".equals(r.code) || "OFFLINE".equals(r.code))) {
+                final String f = runLocalPlanSync(plan1("openname", fapp, "打开" + fapp));
+                ui.post(new Runnable() { public void run() {
+                    museBubble("[本地副屏] " + r.summary() + "\n已降级主屏打开「" + fapp + "」"
+                            + (f == null ? "。" : "，但没打开：" + f));
+                } });
+                return;
+            }
+            ui.post(new Runnable() { public void run() {
+                museBubble("[本地副屏] " + r.summary());
+            } });
+        } }).start();
+        return true;
+    }
     void sendText(final String text) {
         if (tryClarify(text)) return;
+        if (trySkill(text)) return;
         if (tryLocalCommand(text)) return;
+        if (tryVScreenLocal(text)) return;
         sendTextInternal(text);
     }
     void sendTextInternal(final String text) {
