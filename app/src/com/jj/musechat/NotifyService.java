@@ -64,9 +64,7 @@ public class NotifyService extends Service {
 
     void check() throws Exception {
         long since = lastId < 0 ? 0 : lastId;
-        HttpURLConnection c = (HttpURLConnection) new URL(MainActivity.BASE + "/poll?since=" + since).openConnection();
-        c.setConnectTimeout(15000); c.setReadTimeout(15000);
-        JSONArray arr = new JSONArray(readAll(c.getInputStream()));
+        JSONArray arr = new JSONArray(Util.getString(MainActivity.BASE + "/poll?since=" + since, 15000, null));
         long max = lastId;
         String latestText = null;
         java.util.List<JSONObject> commands = new java.util.ArrayList<JSONObject>();
@@ -113,13 +111,7 @@ public class NotifyService extends Service {
             JSONObject body = new JSONObject();
             body.put("from", "jj"); body.put("kind", "command_result");
             body.put("text", result);
-            HttpURLConnection c = (HttpURLConnection) new URL(MainActivity.BASE + "/send").openConnection();
-            c.setRequestMethod("POST"); c.setDoOutput(true);
-            c.setConnectTimeout(15000); c.setReadTimeout(15000);
-            c.setRequestProperty("content-type", "application/json");
-            OutputStream os = c.getOutputStream();
-            os.write(body.toString().getBytes("UTF-8")); os.close();
-            readAll(c.getInputStream());
+            Util.postJson(MainActivity.BASE + "/send", body, 15000, null);
         } catch (Exception e) { }
     }
 
@@ -154,6 +146,12 @@ public class NotifyService extends Service {
                 fos.write((line + "\n").getBytes("UTF-8")); fos.close();
                 return "已加入索引：「" + parts[0].trim() + "」";
             } catch (Exception e) { return "索引添加失败"; }
+        }
+        if ("vscreen".equals(action)) {
+            String vcmd = cmd.optString("target", cmd.optString("text", "")).trim();
+            if (vcmd.length() == 0) return "[VScreen] 缺少 target 命令";
+            VScreenClient.Result vr = VScreenClient.run(this, vcmd);
+            return "[VScreen] " + vr.summary();
         }
         if (!ShizukuShell.binderAlive() || !ShizukuShell.granted()) return null;
         String target = cmd.optString("target", cmd.optString("text", ""));
@@ -237,13 +235,7 @@ public class NotifyService extends Service {
         nm.notify(1001, b.build());
     }
 
-    String readAll(InputStream is) throws Exception {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192]; int n;
-        while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
-        is.close();
-        return new String(out.toByteArray(), "UTF-8");
-    }
+    String readAll(InputStream is) throws Exception { return Util.readAll(is); }
 
     public void onDestroy() { running = false; super.onDestroy(); }
 }

@@ -30,6 +30,7 @@
 | get_battery | 电量状态 | - |
 | screenshot | 截屏到 /sdcard/muse_shot.png | - |
 | wait | 等待 | duration（毫秒） |
+| vscreen | 转发 Agent-VScreen 副屏命令（launch/act/status 等，支付类被拦截） | target=vscreen 命令行（通话类被拦截走主屏） |
 | append_contact | 追加联系人索引（去重） | text=Tab 五列一行 |
 
 ## 规矩
@@ -37,4 +38,5 @@
 - 支付、转账必须用户确认，智能体不得绕过；支付密码绝不自动输入。
 - 删除、账号变更等敏感动作先经用户确认。
 - 联系人索引只存本机，智能体不得外传。
+- 副屏引擎令牌只存本机私有存储，智能体不得索取或外传；副屏离线时返回 OFFLINE 并降级提示。
 - 不可商用，商用付费，见 LICENSE。

@@ -171,12 +171,7 @@ public class SettingsActivity extends Activity {
         if(manual)toast("正在检查更新…");
         new Thread(new Runnable(){public void run(){
             try{
-                java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://raw.githubusercontent.com/q752311010-sketch/muse-chat-android/main/version.json").openConnection();
-                c.setConnectTimeout(10000);c.setReadTimeout(10000);
-                java.io.InputStream is=c.getInputStream();
-                java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();
-                byte[] buf=new byte[4096];int n;while((n=is.read(buf))>0)bo.write(buf,0,n);
-                org.json.JSONObject j=new org.json.JSONObject(new String(bo.toByteArray(),"UTF-8"));
+                org.json.JSONObject j=Util.getJson("https://raw.githubusercontent.com/q752311010-sketch/muse-chat-android/main/version.json",10000);
                 final String latest=j.optString("version",""), notes=j.optString("notes",""), url=j.optString("download","");
                 ui.post(new Runnable(){public void run(){
                     if(latest.length()>0&&!latest.equals(appVersion())){
@@ -237,6 +232,33 @@ public class SettingsActivity extends Activity {
             toast("桌面图标已换成「"+label+"」，回桌面看看");
         }catch(Exception e){toast("更换失败："+e.getMessage());}
     }
+    void vscreenDialog(){
+        final android.widget.EditText et=new android.widget.EditText(this);
+        et.setHint("粘贴 Agent-VScreen 发给 Muse隧道 的令牌");
+        et.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        et.setText(VScreenClient.token(this));
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("副屏引擎（Agent-VScreen）")
+            .setMessage("Muse隧道作本地大脑，Agent-VScreen 作后台虚拟屏执行器，功能全部保留。\n"
+                +"1. 打开 Agent-VScreen→底部「接入›新建接入」，给 Muse隧道 建一个令牌（权限档建议全权，支付仍由 Agent-VScreen 强确认且 Muse隧道永不把支付/转账/红包发往副屏）。\n"
+                +"2. 把令牌粘贴到下面保存（只存本机私有存储，不上传）。\n"
+                +"3. 点「测试连接」确认在线。端口自动发现 18765~18774，当前 "+VScreenClient.savedPort(this)+"。\n"
+                +"用法：智能体经指令通道发 action=vscreen 调用副屏；本地指令路由不变，不做自动分流。")
+            .setView(et)
+            .setPositiveButton("保存",new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface d,int w){
+                    VScreenClient.save(SettingsActivity.this,et.getText().toString(),VScreenClient.savedPort(SettingsActivity.this));
+                    toast("令牌已保存（本机私有）");refresh();}})
+            .setNeutralButton("测试连接",new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface d,int w){
+                    VScreenClient.save(SettingsActivity.this,et.getText().toString(),VScreenClient.savedPort(SettingsActivity.this));
+                    toast("正在测试副屏引擎…");
+                    new Thread(new Runnable(){public void run(){
+                        final String h=VScreenClient.health(SettingsActivity.this);
+                        ui.post(new Runnable(){public void run(){toast("副屏引擎："+h);refresh();}});
+                    }}).start();}})
+            .setNegativeButton("取消",null).show();
+    }
     void build(){
         section("Tailscale");
         row("tailscale","Tailscale 登录","打开官方 Tailscale 应用登录连接",new Runnable(){public void run(){
@@ -295,6 +317,8 @@ public class SettingsActivity extends Activity {
         section("Shizuku / Stellar（同一授权通道，哪个启动用哪个）");
         row("shizuku","Shizuku 权限","先在 Shizuku 里启动服务，再点这里授权",new Runnable(){public void run(){requestManager("moe.shizuku.privileged.api","Shizuku");}});
         row("stellar","Stellar 权限","先在 Stellar 里启动服务，再点这里授权",new Runnable(){public void run(){requestManager("roro.stellar.manager","Stellar");}});
+        section("副屏引擎（Agent-VScreen）");
+        row("vscreen","副屏引擎","后台虚拟屏执行器：复杂任务不抢主屏。点填令牌/测试连接",new Runnable(){public void run(){vscreenDialog();}});
         section("关于本软件");
         row("about","Muse隧道 v"+appVersion(),"版本信息与软件说明，点查看",new Runnable(){public void run(){showAbout();}});
         row("iconlib","图标库","自主更换桌面图标，或上传图片更换",new Runnable(){public void run(){iconLibrary();}});
@@ -318,6 +342,7 @@ public class SettingsActivity extends Activity {
             if(key.equals("stellar"))return ShizukuShell.binderAlive()&&ShizukuShell.granted();
             if(key.equals("shelltest"))return ShizukuShell.binderAlive()&&ShizukuShell.granted();
             if(key.equals("commands")||key.equals("voiceengine")||key.equals("logs")||key.equals("about")||key.equals("update")||key.equals("iconlib"))return true;
+            if(key.equals("vscreen"))return VScreenClient.configured(this);
             if(key.equals("contacts"))return contactCount()>0;
             if(key.equals("sound"))return getSharedPreferences("notify",MODE_PRIVATE).getBoolean("soundOn",true);
         }catch(Exception e){}
@@ -340,6 +365,7 @@ public class SettingsActivity extends Activity {
         if(key.equals("iconlib"))return "12 张预设+自定义";
         if(key.equals("update"))return getSharedPreferences("notify",MODE_PRIVATE).getBoolean("autoUpdate",false)?"✓ 自动检查":"手动检查";
         if(key.equals("voiceengine"))return "去授权";
+        if(key.equals("vscreen"))return VScreenClient.configured(this)?"✓ 已填令牌 端口"+VScreenClient.savedPort(this):"✗ 未配置令牌";
         if(key.equals("contacts"))return "✓ "+contactCount()+" 人";
         if(key.equals("sound")){
             android.content.SharedPreferences sp=getSharedPreferences("notify",MODE_PRIVATE);
@@ -375,6 +401,7 @@ public class SettingsActivity extends Activity {
             else if(key.equals("update"))buttons.get(i).setText("检查");
             else if(key.equals("iconlib"))buttons.get(i).setText("更换");
             else if(key.equals("voiceengine"))buttons.get(i).setText("去授权");
+            else if(key.equals("vscreen"))buttons.get(i).setText("配置");
             else if(key.equals("contacts"))buttons.get(i).setText("导入更新");
             else if(key.equals("sound"))buttons.get(i).setText("设置");
             else buttons.get(i).setText(ok?"已开启":"去开启");

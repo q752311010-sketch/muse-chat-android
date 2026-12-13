@@ -63,7 +63,7 @@ import java.util.ArrayList;
 import java.util.Set;
 
 public class MainActivity extends Activity {
-    static final String BASE = "https://your-relay.example.com"; // 改成你自己的中转地址
+    static final String BASE = "https://your-relay.example.com";
     LinearLayout list;
     ScrollView scroll;
     EditText input;
@@ -731,14 +731,6 @@ public class MainActivity extends Activity {
         if (ShizukuShell.binderAlive() && ShizukuShell.granted()) return ShizukuShell.exec(cmd, 15000);
         return null;
     }
-    void setClipboard(String text) {
-        final String t = text;
-        ui.post(new Runnable() { public void run() {
-            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("muse", t));
-        }});
-        try { Thread.sleep(300); } catch (Exception e) { }
-    }
     // Shell-driven WeChat send: accessibility tree is empty in WeChat on
     // this phone, so use Shizuku shell taps + uiautomator dump bounds.
     java.util.Map<String, double[]> loadCoordScript() {
@@ -820,9 +812,6 @@ public class MainActivity extends Activity {
         shellOut("input tap " + x + " " + y);
         Thread.sleep(wait);
         return true;
-    }
-    boolean dumpIsChatPage() {
-        return dumpHas("可按住") || dumpHas("转文字") || dumpHas("表情");
     }
     // Per JJ: open app, confirm page ONCE, then run the fixed coordinate
     // steps in order from that page's step. No re-confirming, for speed.
@@ -1067,9 +1056,7 @@ public class MainActivity extends Activity {
                 + "&current=temperature_2m,weather_code,wind_speed_10m"
                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
                 + "&timezone=Asia%2FShanghai&forecast_days=7";
-            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(10000); c.setReadTimeout(10000);
-            JSONObject j = new JSONObject(readAll(c.getInputStream()));
+            JSONObject j = Util.getJson(url, 10000);
             JSONObject cur = j.getJSONObject("current");
             JSONObject d = j.getJSONObject("daily");
             JSONArray dates = d.getJSONArray("time"), codes = d.getJSONArray("weather_code");
@@ -1918,9 +1905,7 @@ public class MainActivity extends Activity {
         if (!getSharedPreferences("notify", MODE_PRIVATE).getBoolean("autoUpdate", false)) return;
         new Thread(new Runnable() { public void run() {
             try {
-                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://raw.githubusercontent.com/q752311010-sketch/muse-chat-android/main/version.json").openConnection();
-                c.setConnectTimeout(10000); c.setReadTimeout(10000);
-                org.json.JSONObject j = new org.json.JSONObject(readAll(c.getInputStream()));
+                org.json.JSONObject j = Util.getJson("https://raw.githubusercontent.com/q752311010-sketch/muse-chat-android/main/version.json", 10000);
                 final String latest = j.optString("version", "");
                 String cur = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
                 if (latest.length() > 0 && !latest.equals(cur))
@@ -1972,35 +1957,16 @@ public class MainActivity extends Activity {
         } }).start();
     }
 
-    String readAll(InputStream is) throws Exception {
-        return new String(readBytes(is), "UTF-8");
-    }
-
-    byte[] readBytes(InputStream is) throws Exception {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192]; int n;
-        while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
-        is.close();
-        return out.toByteArray();
-    }
-
+    String readAll(InputStream is) throws Exception { return Util.readAll(is); }
+    byte[] readBytes(InputStream is) throws Exception { return Util.readBytes(is); }
     JSONObject postJson(String path, JSONObject body) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(BASE + path).openConnection();
-        c.setRequestMethod("POST"); c.setDoOutput(true);
-        c.setConnectTimeout(15000); c.setReadTimeout(15000);
-        c.setRequestProperty("content-type", "application/json");
-        OutputStream os = c.getOutputStream();
-        os.write(body.toString().getBytes("UTF-8")); os.close();
-        if (c.getResponseCode() >= 300) throw new Exception("http " + c.getResponseCode());
-        return new JSONObject(readAll(c.getInputStream()));
+        return Util.postJson(BASE + path, body, 15000, null);
     }
 
     void poll() {
         new Thread(new Runnable() { public void run() {
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(BASE + "/poll?since=" + lastId).openConnection();
-                c.setConnectTimeout(15000); c.setReadTimeout(15000);
-                final JSONArray arr = new JSONArray(readAll(c.getInputStream()));
+                final JSONArray arr = new JSONArray(Util.getString(BASE + "/poll?since=" + lastId, 15000, null));
                 ui.post(new Runnable() { public void run() {
                     boolean wasInitial = initialLoad;
                     for (int i = 0; i < arr.length(); i++) addMessage(arr.optJSONObject(i));

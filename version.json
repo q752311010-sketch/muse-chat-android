@@ -1,1 +1,1 @@
-{"version":"1.1","notes":"Muse隧道 v1.1：更名、新图标+图标库、检查更新、智能体接口、索引优化、截图加索引。","download":"https://chat.7523.dpdns.org/file/mxlk0e5izxtdlqks"}
+{"version":"2.0","notes":"Muse隧道 v2.0 重大合并：Agent-VScreen 并入 Muse隧道。Muse隧道作本地大脑，Agent-VScreen 作后台虚拟屏执行器（功能全部保留），复杂任务副屏后台执行不抢主屏；拨打电话/微信语音/微信视频通话只在主屏操作，支付/转账/红包永不走副屏；全代码优化去冗余。","download":"https://chat.7523.dpdns.org/file/mxlmxnwu2d1sfgxa"}
