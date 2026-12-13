@@ -1148,6 +1148,7 @@ public class MainActivity extends Activity {
             else is = getAssets().open("contacts.txt");
             String txt = new String(readBytes(is), "UTF-8");
             for (String ln : txt.split("\n")) {
+                if (ln.trim().startsWith("#")) continue;
                 String[] parts = ln.split("\t", -1);
                 if (parts.length >= 2 && parts[0].trim().length() > 0) {
                     String[] c = new String[5];

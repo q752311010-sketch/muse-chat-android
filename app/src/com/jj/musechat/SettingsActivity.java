@@ -196,7 +196,11 @@ public class SettingsActivity extends Activity {
                         i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);
                         try{startActivityForResult(i,43);}catch(Exception e){toast("打不开文件选择");}
                     }})
-                .setNegativeButton("取消",null).show();
+                .setNeutralButton("手动添加",new android.content.DialogInterface.OnClickListener(){
+                    public void onClick(android.content.DialogInterface d,int w){addContactDialog();}})
+                .setNegativeButton("格式说明",new android.content.DialogInterface.OnClickListener(){
+                    public void onClick(android.content.DialogInterface d,int w){contactFormatDialog();}})
+                .show();
         }});
         section("消息提示音");
         row("sound","消息提示音","开关、自定义、恢复默认都在这里",new Runnable(){public void run(){soundDialog();}});
@@ -366,7 +370,18 @@ public class SettingsActivity extends Activity {
             StringBuilder sb=new StringBuilder();
             for(String ln:txt.split("\n")){
                 ln=ln.trim();
+                if(ln.length()==0||ln.startsWith("#"))continue;
                 if(ln.contains("\t")){sb.append(ln).append("\n");continue;}
+                if(ln.contains(",")&&!ln.startsWith("|")){
+                    String[] cs=ln.split(",",-1);
+                    if(cs.length>=2&&cs[0].trim().length()>0){
+                        String[] c=new String[5];
+                        for(int i=0;i<5;i++)c[i]=i<cs.length?cs[i].trim():"";
+                        c[1]=c[1].replace("|",",");
+                        sb.append(c[0]).append("\t").append(c[1]).append("\t").append(c[2]).append("\t").append(c[3]).append("\t").append(c[4]).append("\n");
+                        continue;
+                    }
+                }
                 if(!ln.startsWith("|")||ln.contains("---"))continue;
                 String[] cols=ln.replaceAll("^\\||\\|$","").split("\\|");
                 if(cols.length<3)continue;
@@ -390,6 +405,58 @@ public class SettingsActivity extends Activity {
             fos.write(sb.toString().getBytes("UTF-8"));fos.close();
             toast("索引已更新："+contactCount()+" 人");refresh();
         }catch(Exception e){toast("导入失败");}
+    }
+    String contactFormatText(){
+        return "索引文件格式（.txt 或 .md，每行一个联系人）：\n\n"
+            +"【推荐】Tab 分隔五列：\n显示名\t别名1,别名2\t微信号\t手机号\t昵称\n"
+            +"例：张三\t三哥,老张\twxid_zhangsan\t13800000000\t三儿\n\n"
+            +"【也认】英文逗号分隔五列：\n显示名,别名1|别名2,微信号,手机号,昵称\n\n"
+            +"【也认】Markdown 表格行：\n| 序号 | 显示名 | 昵称 | 微信号 | 手机号 | ... | 别名 |\n\n"
+            +"说明：\n1. 显示名必填，其余可空（空列保留分隔符）。\n"
+            +"2. 别名多个用英文逗号分隔，指令里说别名也能匹配。\n"
+            +"3. 微信号优先用于微信搜索，最准确；没有微信号用手机号，再没有用显示名。\n"
+            +"4. 以 # 开头的行是注释，会跳过。\n"
+            +"5. 自己用记事本/文档按格式写好，保存为 .txt，点「选文件导入」即可；也可以点「手动添加」逐个加。\n"
+            +"6. 索引只存本机私有目录，不上传、不外发。";
+    }
+    void contactFormatDialog(){
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("索引文件格式").setMessage(contactFormatText())
+            .setPositiveButton("复制模板",new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface d,int w){
+                    android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("contacts","# 显示名\t别名1,别名2\t微信号\t手机号\t昵称\n张三\t三哥,老张\twxid_zhangsan\t13800000000\t三儿\n"));
+                    toast("模板已复制，粘贴到文档改成你的联系人");
+                }})
+            .setNegativeButton("关闭",null).show();
+    }
+    void addContactDialog(){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(18),dp(8),dp(18),0);
+        final android.widget.EditText[] ets=new android.widget.EditText[5];
+        String[] hints={"显示名（必填，如：张三）","别名（多个逗号分隔，如：三哥,老张）","微信号（搜索最准）","手机号","昵称"};
+        for(int i=0;i<5;i++){ets[i]=new android.widget.EditText(this);ets[i].setHint(hints[i]);ets[i].setTextColor(Color.WHITE);ets[i].setHintTextColor(Color.parseColor("#8b949e"));box.addView(ets[i]);}
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("手动添加联系人索引").setView(box)
+            .setPositiveButton("添加",new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface d,int w){
+                    String display=ets[0].getText().toString().trim();
+                    if(display.length()==0){toast("显示名必填");return;}
+                    try{
+                        java.io.File f=new java.io.File(getFilesDir(),"contacts.txt");
+                        if(!f.exists()){
+                            java.io.InputStream is=getAssets().open("contacts.txt");
+                            java.io.FileOutputStream fos=new java.io.FileOutputStream(f);
+                            byte[] buf=new byte[8192];int n;while((n=is.read(buf))>0)fos.write(buf,0,n);
+                            fos.close();is.close();
+                        }
+                        String line=display+"\t"+ets[1].getText().toString().trim()+"\t"+ets[2].getText().toString().trim()
+                            +"\t"+ets[3].getText().toString().trim()+"\t"+ets[4].getText().toString().trim()+"\n";
+                        java.io.FileOutputStream fos=new java.io.FileOutputStream(f,true);
+                        fos.write(line.getBytes("UTF-8"));fos.close();
+                        toast("已添加「"+display+"」，索引共 "+contactCount()+" 人");refresh();
+                    }catch(Exception e){toast("添加失败");}
+                }})
+            .setNegativeButton("取消",null).show();
     }
     void showCommands(){
         try{
