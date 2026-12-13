@@ -132,7 +132,7 @@ public class SettingsActivity extends Activity {
     }
     void showAbout(){
         String msg="软件名称：Muse隧道\n版本号：v"+appVersion()+"\n包名："+getPackageName()
-            +"\n\n说明：JJ 专属的 Muse 隧道与手机操作软件。在大陆国内网络环境下不用梯子，也能正常使用 Muse 部分功能；后期内置 Tailscale 内网穿透组网。简单指令在手机本地直接执行（打开应用、发微信、视频/语音通话、红包、天气等），优先调用系统层面权限（Shizuku/Stellar），不依赖服务器。操作日志在设置→操作日志里查看。"
+            +"\n\n说明：JJ 专属的 Muse 隧道与手机操作软件。在大陆国内网络环境下不用梯子，也能正常使用 Muse 部分功能；后期内置 Tailscale 内网穿透组网。简单指令在手机本地直接执行（打开应用、发微信、视频/语音通话、红包、天气等），优先调用系统层面权限（Shizuku/Stellar），不依赖服务器。操作日志在设置→操作日志里查看。目标：用户只需告诉 Muse 想做什么，Muse 通过本软件取得手机最高控制权限独自完成——软件聊天里的指令偏向本地化调取系统命令执行，Muse 云端指令偏向更高效、更快捷、更智能地执行，最终实现本地化独立完成用户所有指令需求。"
             +"\n\n版本规律：小版本号逐次叠加（1.0、1.1、1.2……），每 10 个小版本号进一位大版本号（1.9 之后是 2.0）。"
             +"\n\n"+changelogText();
         new android.app.AlertDialog.Builder(this)
