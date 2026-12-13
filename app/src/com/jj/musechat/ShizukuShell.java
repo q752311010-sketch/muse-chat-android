@@ -111,7 +111,7 @@ public class ShizukuShell {
     public static String exec(String command, long timeoutMs) {
         IBinder b = ShizukuBinderProvider.binder;
         if (b == null || !b.pingBinder()) return "执行失败：Shizuku/Stellar 服务未连接（先在 Shizuku 或 Stellar 里启动服务）";
-        if (!granted()) return "执行失败：Shizuku/Stellar 未授权（在设置里点授权，或在 Stellar 授权应用里允许 Muse聊天）";
+        if (!granted()) return "执行失败：Shizuku/Stellar 未授权（在设置里点授权，或在 Stellar 授权应用里允许 Muse隧道）";
         IBinder proc = null;
         Parcel data = Parcel.obtain(); Parcel reply = Parcel.obtain();
         try {

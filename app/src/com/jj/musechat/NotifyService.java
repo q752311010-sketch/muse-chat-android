@@ -209,7 +209,7 @@ public class NotifyService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, "muse_msg") : new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.ic_dialog_email)
-         .setContentTitle("Muse聊天")
+         .setContentTitle("Muse隧道")
          .setContentText(text)
          .setStyle(new Notification.BigTextStyle().bigText(text))
          .setContentIntent(pi)

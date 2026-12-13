@@ -131,8 +131,8 @@ public class SettingsActivity extends Activity {
         catch(Exception e){return "?";}
     }
     void showAbout(){
-        String msg="软件名称：Muse聊天\n版本号：v"+appVersion()+"\n包名："+getPackageName()
-            +"\n\n说明：JJ 专属的 Muse 聊天与手机操作软件。不用梯子也能和 Muse 聊天；简单指令在手机本地直接执行（打开应用、发微信、视频/语音通话、红包、天气等），优先调用系统层面权限（Shizuku/Stellar），不依赖服务器。操作日志在设置→操作日志里查看。"
+        String msg="软件名称：Muse隧道\n版本号：v"+appVersion()+"\n包名："+getPackageName()
+            +"\n\n说明：JJ 专属的 Muse 隧道与手机操作软件。在大陆国内网络环境下不用梯子，也能正常使用 Muse 部分功能；后期内置 Tailscale 内网穿透组网。简单指令在手机本地直接执行（打开应用、发微信、视频/语音通话、红包、天气等），优先调用系统层面权限（Shizuku/Stellar），不依赖服务器。操作日志在设置→操作日志里查看。"
             +"\n\n版本规律：小版本号逐次叠加（1.0、1.1、1.2……），每 10 个小版本号进一位大版本号（1.9 之后是 2.0）。"
             +"\n\n"+changelogText();
         new android.app.AlertDialog.Builder(this)
@@ -208,7 +208,7 @@ public class SettingsActivity extends Activity {
         row("shizuku","Shizuku 权限","先在 Shizuku 里启动服务，再点这里授权",new Runnable(){public void run(){requestManager("moe.shizuku.privileged.api","Shizuku");}});
         row("stellar","Stellar 权限","先在 Stellar 里启动服务，再点这里授权",new Runnable(){public void run(){requestManager("roro.stellar.manager","Stellar");}});
         section("关于本软件");
-        row("about","Muse聊天 v"+appVersion(),"版本信息与软件说明，点查看",new Runnable(){public void run(){showAbout();}});
+        row("about","Muse隧道 v"+appVersion(),"版本信息与软件说明，点查看",new Runnable(){public void run(){showAbout();}});
         row("shelltest","实测 shell 执行","真跑一条 id 命令，显示 shell uid 才算通",new Runnable(){public void run(){shellTest();}});
     }
 

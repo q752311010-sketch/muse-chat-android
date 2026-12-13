@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
         titleRow.setPadding(dp(16), dp(10), dp(12), dp(4));
         TextView title = new TextView(this);
-        title.setText("Muse聊天");
+        title.setText("Muse隧道");
         title.setTextColor(Color.WHITE); title.setTextSize(19);
         titleRow.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         GearView gear = new GearView(this);

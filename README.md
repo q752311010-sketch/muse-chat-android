@@ -1,10 +1,10 @@
-# Muse聊天（Muse Chat Android）
+# Muse隧道（Muse Tunnel Android）
 
 > **版权与授权声明：本项目不可商用。任何商业用途（包括但不限于售卖、收费服务、企业内部营利性使用、打包进商业产品）必须事先取得作者付费授权，未经付费授权的商用行为一律禁止。** 详见 [LICENSE](LICENSE)。
 
 ## 这是什么
 
-Muse聊天是一个 Android 手机操作与聊天软件：不用梯子也能和 Muse 聊天；简单指令在手机本地直接执行，优先调用系统层面权限（Shizuku/Stellar shell、系统 Intent、系统设置命令），不依赖服务器，不用无障碍模拟。
+Muse隧道是一个 Android 手机操作与聊天软件：在大陆国内网络环境下不用梯子，也能正常使用 Muse 部分功能；后期内置 Tailscale 内网穿透组网。简单指令在手机本地直接执行，优先调用系统层面权限（Shizuku/Stellar shell、系统 Intent、系统设置命令），不依赖服务器，不用无障碍模拟。
 
 ## 功能用途（全部标明）
 
